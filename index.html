@@ -328,45 +328,42 @@
         #main-content section:not(#contact) h2 > span { font-size: 1rem; letter-spacing: 0; }
         .glass-card { border-radius: var(--card-radius); background: rgba(15,23,42,.75); }
         .glass-card:hover { transform: none; box-shadow: 0 8px 24px rgba(0,0,0,.12); border-color: rgba(56,189,248,.25); }
-        .process-figure {
-            margin: 0 auto;
-            padding: clamp(1.25rem, 3.5vw, 2.5rem);
-            max-width: 1040px;
-            border-top: 1px solid rgba(56,189,248,.24);
-            border-bottom: 1px solid rgba(56,189,248,.16);
+        #home { position: relative; isolation: isolate; overflow: hidden; }
+        .hero-layout { position: relative; z-index: 2; }
+        .process-hero { position: absolute; inset: 0; z-index: 1; margin: 0; pointer-events: none; }
+        .process-hero-stage {
+            position: absolute; left: 0; bottom: 0; width: 100%; aspect-ratio: 960 / 340; overflow: hidden;
+            pointer-events: none;
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 82%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 31%, rgba(0,0,0,.05) 37%, rgba(0,0,0,.15) 44%, rgba(0,0,0,.58) 50%, #000 54%, rgba(0,0,0,.5) 61%, rgba(0,0,0,.08) 69%, transparent 78%, transparent 100%);
+            -webkit-mask-composite: source-in;
+            mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 82%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 31%, rgba(0,0,0,.05) 37%, rgba(0,0,0,.15) 44%, rgba(0,0,0,.58) 50%, #000 54%, rgba(0,0,0,.5) 61%, rgba(0,0,0,.08) 69%, transparent 78%, transparent 100%);
+            mask-composite: intersect;
         }
-        .process-figure-header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
-        .process-figure-label, .process-figure-title, .process-figure-note { margin: 0; }
-        .process-figure-label { color: var(--accent); font: 700 .65rem/1.5 'Roboto Mono', monospace; letter-spacing: .14em; }
-        .process-figure-title { color: var(--text-light); font-size: .875rem; font-weight: 500; }
-        .process-figure-stage { position: relative; overflow: hidden; width: 100%; aspect-ratio: 2.7 / 1; min-height: 190px; max-height: 340px; }
-        .process-figure-stage canvas, .process-figure-stage svg { display: block; width: 100%; height: 100%; }
-        .process-figure-stage canvas { position: absolute; inset: 0; opacity: 0; }
-        .process-figure-stage canvas.is-ready { opacity: var(--etch-opacity, 1); }
-        .process-figure-stage svg.is-hidden { opacity: 0; }
+        .process-hero-stage canvas, .process-hero-stage svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+        .process-hero-stage canvas { position: absolute; inset: 0; opacity: 0; }
+        .process-hero-stage canvas.is-ready { opacity: var(--etch-opacity, 1); }
+        .process-hero-stage svg.is-hidden { opacity: 0; }
         .process-figure-fallback {
             --feature-mask-top: #8ea3b2; --feature-floor: #12516e; --feature-wall: #10405b;
             --feature-mask-side: #586f80; --feature-body-side: #0d3047; --feature-front: #0c2b40;
-            --feature-line: rgba(125,211,252,.42); --feature-grid: rgba(125,211,252,.20); --feature-mask-grid: rgba(220,242,252,.26);
+            --feature-line: rgba(125,211,252,.28); --feature-trench-edge: rgba(125,211,252,.58); --feature-grid: rgba(125,211,252,.20); --feature-mask-grid: rgba(220,242,252,.26);
         }
         [data-theme="light"] .process-figure-fallback {
             --feature-mask-top: #9bacb7; --feature-floor: #acd2e3; --feature-wall: #9bc4d6;
             --feature-mask-side: #758b99; --feature-body-side: #a6c6d5; --feature-front: #b5d3e1;
-            --feature-line: rgba(3,105,161,.48); --feature-grid: rgba(3,105,161,.20); --feature-mask-grid: rgba(255,255,255,.35);
+            --feature-line: rgba(3,105,161,.30); --feature-trench-edge: rgba(3,105,161,.62); --feature-grid: rgba(3,105,161,.20); --feature-mask-grid: rgba(255,255,255,.35);
         }
-        .process-figure-controls { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .5rem; }
-        .process-figure-note { color: var(--text-muted); font-size: .75rem; }
-        .process-motion-toggle { display: none; padding: .4rem .65rem; border: 1px solid rgba(148,163,184,.3); border-radius: .5rem; color: var(--text-muted); font-size: .7rem; transition: color var(--transition-fast), border-color var(--transition-fast); }
-        .process-figure.has-canvas .process-motion-toggle { display: inline-flex; }
+        .process-hero-caption { position: absolute; left: clamp(1.5rem, 7vw, 6rem); bottom: .75rem; color: var(--text-muted); font: 500 .62rem/1.4 'Roboto Mono', monospace; letter-spacing: .09em; text-transform: uppercase; }
+        .process-motion-toggle { position: absolute; right: clamp(1.5rem, 7vw, 6rem); bottom: .35rem; z-index: 3; display: none; padding: .4rem .65rem; border: 1px solid rgba(148,163,184,.35); border-radius: .5rem; color: var(--text-muted); font-size: .7rem; background: rgba(2,6,23,.28); transition: color var(--transition-fast), border-color var(--transition-fast); pointer-events: auto; }
+        .process-hero.has-canvas .process-motion-toggle { display: inline-flex; }
         .process-motion-toggle[hidden] { display: none !important; }
         .process-motion-toggle:hover { color: var(--text-light); border-color: var(--primary); }
         .process-motion-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-        [data-theme="light"] .process-figure { border-color: rgba(2,132,199,.24); }
-        [data-theme="light"] .process-motion-toggle { border-color: rgba(100,116,139,.35); }
-        [data-theme="light"] .process-figure-label, [data-theme="light"] .process-motion-toggle { color: #0369a1; }
-        @media (prefers-reduced-motion: reduce) {
-            #process-figure .process-figure-stage canvas { opacity: 0 !important; visibility: hidden !important; }
-            #process-figure .process-figure-stage svg { opacity: 1 !important; visibility: visible !important; }
+        [data-theme="light"] .process-motion-toggle { border-color: rgba(100,116,139,.45); color: #0369a1; background: rgba(248,250,252,.42); }
+        [data-theme="light"] .process-hero-caption { color: #475569; }
+        @media (prefers-reduced-motion: reduce), (max-width: 767px) {
+            #process-figure .process-hero-stage canvas { opacity: 0 !important; visibility: hidden !important; }
+            #process-figure .process-hero-stage svg { opacity: 1 !important; visibility: visible !important; }
             #process-figure .process-motion-toggle { display: none !important; }
         }
         .text-gradient { background-image: linear-gradient(120deg, #f1f5f9, #7dd3fc); }
@@ -382,7 +379,7 @@
         .hero-description { font-size: 1.125rem; line-height: 1.7; margin-bottom: 2rem; max-width: 32rem; }
         .hero-actions a { border-radius: .75rem; padding: 1rem 1.5rem; font-size: .875rem; }
         .hero-actions a:hover { transform: none; }
-        .hero-portrait { position: relative; margin: 0; padding: .75rem; border: 1px solid rgba(56,189,248,.2); border-radius: 2rem; background: rgba(15,23,42,.65); }
+        .hero-portrait { position: relative; margin: 0; padding: .75rem; border: 1px solid rgba(56,189,248,.2); border-radius: 2rem; background: var(--bg-medium); }
         .hero-portrait picture { display: block; overflow: hidden; border-radius: 1.25rem; aspect-ratio: 4 / 5; }
         .hero-portrait img { width: 100%; height: 100%; object-fit: cover; }
         .hero-portrait figcaption { display: flex; align-items: center; gap: .75rem; padding: 1rem .5rem .25rem; color: #cbd5e1; font-size: .75rem; }
@@ -431,10 +428,14 @@
             #header nav { gap: 1.5rem; }
         }
         @media (max-width: 767px) {
-            .process-figure-stage { aspect-ratio: 1.55 / 1; min-height: 180px; }
-            .process-figure-header, .process-figure-controls { align-items: flex-start; flex-direction: column; gap: .25rem; }
-            .process-figure-title { font-size: .8rem; }
-            #home { min-height: auto; padding-block: 6.5rem 1.5rem; }
+            #home { min-height: auto; padding-block: 6.5rem 8.25rem; }
+            .process-hero-stage {
+                width: min(110%, 34rem); left: 50%; bottom: 0; transform: translateX(-50%); opacity: .82;
+                -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 88%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 10%, rgba(0,0,0,.22) 20%, rgba(0,0,0,.76) 32%, #000 50%, rgba(0,0,0,.76) 68%, rgba(0,0,0,.22) 80%, transparent 90%, transparent 100%);
+                mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 88%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 10%, rgba(0,0,0,.22) 20%, rgba(0,0,0,.76) 32%, #000 50%, rgba(0,0,0,.76) 68%, rgba(0,0,0,.22) 80%, transparent 90%, transparent 100%);
+            }
+            .process-hero-caption { left: 1.5rem; bottom: .25rem; }
+            .process-motion-toggle { right: 1.5rem; bottom: .05rem; }
             .hero-layout { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
             .hero-title { font-size: clamp(2.5rem, 10vw, 4rem); }
             .hero-portrait { max-width: 260px; width: 100%; justify-self: center; }
@@ -478,6 +479,12 @@
 
         @media (max-width: 400px) {
             #header-inner > a { font-size: 1rem; }
+        }
+        @media (min-width: 768px) and (max-width: 900px) {
+            .process-hero-stage {
+                -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 82%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 42%, rgba(0,0,0,.08) 48%, rgba(0,0,0,.38) 55%, #000 62%, rgba(0,0,0,.45) 70%, transparent 82%, transparent 100%);
+                mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 82%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 42%, rgba(0,0,0,.08) 48%, rgba(0,0,0,.38) 55%, #000 62%, rgba(0,0,0,.45) 70%, transparent 82%, transparent 100%);
+            }
         }
 
         /* Theme toggle */
@@ -533,11 +540,9 @@
         @media print {
             @page { margin: 1.5cm; }
             body { background: #fff !important; color: #0f172a !important; }
-            .process-figure, .scroll-progress, .skip-link, #header, #mobile-menu, #mobile-menu-overlay,
+            .process-hero, .scroll-progress, .skip-link, #header, #mobile-menu, #mobile-menu-overlay,
             .hero-actions, .experience-item > button, footer { display: none !important; }
             #home { min-height: 0; padding-block: 0 1rem; }
-            .process-figure { break-inside: avoid; padding-block: 1rem; }
-            .process-figure-stage { min-height: 150px; }
             main section:not(#home) { padding-block: 1.5rem; }
             .reveal { opacity: 1 !important; transform: none !important; }
             .text-gradient { background: none; -webkit-text-fill-color: currentColor; color: #0f172a; }
@@ -623,36 +628,34 @@
                     <figcaption><span id="years">10+ years</span> in semiconductor engineering</figcaption>
                 </figure>
             </div>
+            <figure class="process-hero" id="process-figure" aria-labelledby="process-caption">
+                <figcaption class="process-hero-caption" id="process-caption">Illustrative · anisotropic etch</figcaption>
+                <div class="process-hero-stage">
+                    <svg class="process-figure-fallback" viewBox="0 0 960 340" role="img" aria-label="Illustrative orthographic mesh of a fully etched opening with stationary mask strips, vertical sidewalls, and a flat trench floor">
+                        <defs><clipPath id="feature-floor-visible" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="531.23" height="340"/></clipPath></defs>
+                        <path d="M181.31 20.40 L426.77 53.12 L356.50 125.65 L111.04 92.93 Z" fill="var(--feature-mask-top)" fill-opacity="0.11" stroke="var(--feature-line)"/>
+                        <path d="M426.77 154.11 L601.50 177.40 L531.23 249.93 L356.50 226.64 Z" fill="var(--feature-floor)" fill-opacity="0.08" stroke="var(--feature-line)" clip-path="url(#feature-floor-visible)"/>
+                        <path d="M448.61 157.02 L378.34 229.55 M470.45 159.94 L400.18 232.46 M492.29 162.85 L422.02 235.37 M514.13 165.76 L443.87 238.29 M535.98 168.67 L465.71 241.20 M557.82 171.58 L487.55 244.11 M579.66 174.49 L509.39 247.02 M415.06 166.20 L589.79 189.49 M403.34 178.29 L578.08 201.58 M391.63 190.38 L566.37 213.67 M379.92 202.46 L554.66 225.76 M368.21 214.55 L542.94 237.84" fill="none" stroke="var(--feature-grid)" stroke-width=".8" clip-path="url(#feature-floor-visible)"/>
+                        <path d="M216.37 25.07 L146.10 97.60 M251.44 29.75 L181.17 102.28 M286.50 34.42 L216.24 106.95 M321.57 39.10 L251.30 111.62 M356.64 43.77 L286.37 116.30 M391.70 48.44 L321.43 120.97 M169.60 32.49 L415.06 65.21 M157.88 44.58 L403.34 77.29 M146.17 56.66 L391.63 89.38 M134.46 68.75 L379.92 101.47 M122.75 80.84 L368.21 113.56" fill="none" stroke="var(--feature-mask-grid)" stroke-width=".8"/>
+                        <path d="M426.77 72 L356.50 144.53 L356.50 226.64 L426.77 154.11 Z" fill="var(--feature-wall)" fill-opacity="0.08" stroke="var(--feature-line)"/>
+                        <path d="M426.77 72 L356.50 144.53 L356.50 125.65 L426.77 53.12 Z" fill="var(--feature-mask-side)" fill-opacity="0.12" stroke="var(--feature-line)"/>
+                        <path d="M356.50 144.53 L111.04 111.81 L111.04 92.93 L356.50 125.65 Z" fill="var(--feature-mask-side)" fill-opacity="0.12" stroke="var(--feature-line)"/>
+                        <path d="M601.50 76.41 L846.96 109.13 L776.69 181.66 L531.23 148.94 Z" fill="var(--feature-mask-top)" fill-opacity="0.11" stroke="var(--feature-line)"/>
+                        <path d="M636.57 81.08 L566.30 153.61 M671.63 85.76 L601.36 158.29 M706.70 90.43 L636.43 162.96 M741.76 95.11 L671.50 167.63 M776.83 99.78 L706.56 172.31 M811.90 104.45 L741.63 176.98 M589.79 88.50 L835.25 121.22 M578.08 100.59 L823.54 133.30 M566.37 112.67 L811.83 145.39 M554.66 124.76 L800.12 157.48 M542.94 136.85 L788.40 169.57" fill="none" stroke="var(--feature-mask-grid)" stroke-width=".8"/>
+                        <path d="M846.96 128.01 L776.69 200.54 L776.69 181.66 L846.96 109.13 Z" fill="var(--feature-mask-side)" fill-opacity="0.12" stroke="var(--feature-line)"/>
+                        <path d="M776.69 200.54 L531.23 167.82 L531.23 148.94 L776.69 181.66 Z" fill="var(--feature-mask-side)" fill-opacity="0.12" stroke="var(--feature-line)"/>
+                        <path d="M846.96 247.07 L846.96 128.01 L776.69 200.54 L776.69 319.60 Z" fill="var(--feature-body-side)" fill-opacity="0.055" stroke="var(--feature-line)"/>
+                        <path d="M111.04 230.87 L776.69 319.60 L776.69 200.54 L531.23 167.82 L531.23 249.93 L356.50 226.64 L356.50 144.53 L111.04 111.81 Z" fill="var(--feature-front)" fill-opacity="0.055" stroke="var(--feature-line)"/>
+                    <path d="M426.77 72 L356.50 144.53 M601.50 76.41 L531.23 148.94 M356.50 226.64 L531.23 249.93" fill="none" stroke="var(--feature-trench-edge)" stroke-width="1.2"/>
+                    </svg>
+                    <canvas class="process-figure-canvas" aria-hidden="true"></canvas>
+                </div>
+                <button class="process-motion-toggle focus-ring" type="button" hidden>Pause animation</button>
+            </figure>
+
         </section>
 
-        <figure class="process-figure" id="process-figure" aria-labelledby="process-caption">
-            <figcaption class="process-figure-header" id="process-caption">
-                <span class="process-figure-label">FEATURE-SCALE PROCESS MODELING</span>
-                <span class="process-figure-title">Anisotropic Etching · Illustrative Geometry Evolution</span>
-            </figcaption>
-            <div class="process-figure-stage">
-                <svg class="process-figure-fallback" viewBox="0 0 960 340" role="img" aria-label="Illustrative orthographic mesh of a fully etched opening with stationary mask strips, vertical sidewalls, and a flat trench floor">
-                    <path d="M181.31 20.40 L426.77 53.12 L356.50 125.65 L111.04 92.93 Z" fill="var(--feature-mask-top)" stroke="var(--feature-line)"/>
-                    <path d="M426.77 154.11 L601.50 177.40 L531.23 249.93 L356.50 226.64 Z" fill="var(--feature-floor)" stroke="var(--feature-line)"/>
-                    <path d="M448.61 157.02 L378.34 229.55 M470.45 159.94 L400.18 232.46 M492.29 162.85 L422.02 235.37 M514.13 165.76 L443.87 238.29 M535.98 168.67 L465.71 241.20 M557.82 171.58 L487.55 244.11 M579.66 174.49 L509.39 247.02 M415.06 166.20 L589.79 189.49 M403.34 178.29 L578.08 201.58 M391.63 190.38 L566.37 213.67 M379.92 202.46 L554.66 225.76 M368.21 214.55 L542.94 237.84" fill="none" stroke="var(--feature-grid)" stroke-width=".8"/>
-                    <path d="M216.37 25.07 L146.10 97.60 M251.44 29.75 L181.17 102.28 M286.50 34.42 L216.24 106.95 M321.57 39.10 L251.30 111.62 M356.64 43.77 L286.37 116.30 M391.70 48.44 L321.43 120.97 M169.60 32.49 L415.06 65.21 M157.88 44.58 L403.34 77.29 M146.17 56.66 L391.63 89.38 M134.46 68.75 L379.92 101.47 M122.75 80.84 L368.21 113.56" fill="none" stroke="var(--feature-mask-grid)" stroke-width=".8"/>
-                    <path d="M426.77 72 L356.50 144.53 L356.50 226.64 L426.77 154.11 Z" fill="var(--feature-wall)" stroke="var(--feature-line)"/>
-                    <path d="M426.77 72 L356.50 144.53 L356.50 125.65 L426.77 53.12 Z" fill="var(--feature-mask-side)" stroke="var(--feature-line)"/>
-                    <path d="M356.50 144.53 L111.04 111.81 L111.04 92.93 L356.50 125.65 Z" fill="var(--feature-mask-side)" stroke="var(--feature-line)"/>
-                    <path d="M601.50 76.41 L846.96 109.13 L776.69 181.66 L531.23 148.94 Z" fill="var(--feature-mask-top)" stroke="var(--feature-line)"/>
-                    <path d="M636.57 81.08 L566.30 153.61 M671.63 85.76 L601.36 158.29 M706.70 90.43 L636.43 162.96 M741.76 95.11 L671.50 167.63 M776.83 99.78 L706.56 172.31 M811.90 104.45 L741.63 176.98 M589.79 88.50 L835.25 121.22 M578.08 100.59 L823.54 133.30 M566.37 112.67 L811.83 145.39 M554.66 124.76 L800.12 157.48 M542.94 136.85 L788.40 169.57" fill="none" stroke="var(--feature-mask-grid)" stroke-width=".8"/>
-                    <path d="M846.96 128.01 L776.69 200.54 L776.69 181.66 L846.96 109.13 Z" fill="var(--feature-mask-side)" stroke="var(--feature-line)"/>
-                    <path d="M776.69 200.54 L531.23 167.82 L531.23 148.94 L776.69 181.66 Z" fill="var(--feature-mask-side)" stroke="var(--feature-line)"/>
-                    <path d="M846.96 247.07 L846.96 128.01 L776.69 200.54 L776.69 319.60 Z" fill="var(--feature-body-side)" stroke="var(--feature-line)"/>
-                    <path d="M111.04 230.87 L776.69 319.60 L776.69 200.54 L531.23 167.82 L531.23 249.93 L356.50 226.64 L356.50 144.53 L111.04 111.81 Z" fill="var(--feature-front)" stroke="var(--feature-line)"/>
-                </svg>
-                <canvas class="process-figure-canvas" aria-hidden="true"></canvas>
-            </div>
-            <div class="process-figure-controls">
-                <p class="process-figure-note">Stationary masks · vertical sidewalls · linear depth in the exposed opening</p>
-                <button class="process-motion-toggle focus-ring" type="button" hidden>Pause animation</button>
-            </div>
-        </figure>
+
 
         <!-- About Section -->
         <section id="about" class="py-40 reveal" aria-labelledby="about-title">
@@ -1106,12 +1109,13 @@
         (function initProcessFigure() {
             const figure = document.querySelector('#process-figure');
             if (!figure) return;
-            const stage = figure.querySelector('.process-figure-stage');
+            const stage = figure.querySelector('.process-hero-stage');
             const canvas = figure.querySelector('.process-figure-canvas');
             const fallback = figure.querySelector('.process-figure-fallback');
             const button = figure.querySelector('.process-motion-toggle');
             const ctx = canvas && canvas.getContext('2d');
             const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+            const compactViewport = window.matchMedia('(max-width: 767px)');
             if (!stage || !canvas || !fallback || !button || !ctx || !('IntersectionObserver' in window)) return;
 
             const ETCH_SECONDS = 8;
@@ -1143,12 +1147,27 @@
             function line(x, y, z) {
                 ctx.lineTo(projectX(x, y), projectY(x, y, z));
             }
-            function quad(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, fill, stroke, lineWidth) {
-                ctx.beginPath();
-                move(x1, y1, z1); line(x2, y2, z2); line(x3, y3, z3); line(x4, y4, z4); ctx.closePath();
+            function fillFace(fill, alpha) {
+                ctx.save();
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#000';
+                ctx.fill();
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.globalAlpha = alpha;
                 ctx.fillStyle = fill;
                 ctx.fill();
+                ctx.restore();
+            }
+            function quad(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, fill, stroke, lineWidth, alpha) {
+                ctx.beginPath();
+                move(x1, y1, z1); line(x2, y2, z2); line(x3, y3, z3); line(x4, y4, z4); ctx.closePath();
+                fillFace(fill, alpha === undefined ? 0.10 : alpha);
                 if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth || 1; ctx.stroke(); }
+            }
+            function line3(x1, y1, z1, x2, y2, z2, color, lineWidth) {
+                ctx.beginPath(); move(x1, y1, z1); line(x2, y2, z2);
+                ctx.strokeStyle = color; ctx.lineWidth = lineWidth || 1; ctx.stroke();
             }
             function drawGrid(x1, x2, y1, y2, z, nx, ny, color) {
                 ctx.beginPath();
@@ -1172,6 +1191,7 @@
                 canvas.height = Math.max(1, Math.round(height * dpr));
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
                 draw();
+                updateRunning();
             }
 
             function draw() {
@@ -1198,7 +1218,8 @@
                 viewScale = Math.min(width / (maxX - minX), height / (maxY - minY)) * 0.88;
 
                 const light = theme === 'light';
-                const ink = light ? 'rgba(3, 105, 161, .48)' : 'rgba(125, 211, 252, .42)';
+                const ink = light ? 'rgba(3, 105, 161, .30)' : 'rgba(125, 211, 252, .28)';
+                const edge = light ? 'rgba(3, 105, 161, .62)' : 'rgba(125, 211, 252, .58)';
                 const fine = light ? 'rgba(3, 105, 161, .20)' : 'rgba(125, 211, 252, .20)';
                 const floorFill = light ? '#acd2e3' : '#12516e';
                 const maskTop = light ? '#9bacb7' : '#8ea3b2';
@@ -1215,35 +1236,38 @@
                 canvas.style.setProperty('--etch-opacity', String(Math.max(0, Math.min(1, alpha))));
 
                 // Far shoulder masks and exposed trench floor are the first visible top faces.
-                quad(-MASK_EDGE, Y_FAR, MASK_HEIGHT, -OPENING, Y_FAR, MASK_HEIGHT, -OPENING, Y_NEAR, MASK_HEIGHT, -MASK_EDGE, Y_NEAR, MASK_HEIGHT, maskTop, ink, 1);
-                quad(-OPENING, Y_FAR, -depth, OPENING, Y_FAR, -depth, OPENING, Y_NEAR, -depth, -OPENING, Y_NEAR, -depth, floorFill, ink, 1);
+                quad(-MASK_EDGE, Y_FAR, MASK_HEIGHT, -OPENING, Y_FAR, MASK_HEIGHT, -OPENING, Y_NEAR, MASK_HEIGHT, -MASK_EDGE, Y_NEAR, MASK_HEIGHT, maskTop, ink, 1, 0.11);
+                quad(-OPENING, Y_FAR, -depth, OPENING, Y_FAR, -depth, OPENING, Y_NEAR, -depth, -OPENING, Y_NEAR, -depth, floorFill, ink, 1, 0.08);
                 drawGrid(-OPENING, OPENING, Y_FAR, Y_NEAR, -depth, 8, 6, fine);
                 drawGrid(-MASK_EDGE, -OPENING, Y_FAR, Y_NEAR, MASK_HEIGHT, 7, 6, light ? 'rgba(255,255,255,.35)' : 'rgba(220,242,252,.26)');
 
                 // The left trench wall faces the camera; the opposite inner wall is occluded.
                 quad(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, -OPENING, Y_NEAR, -depth, -OPENING, Y_FAR, -depth,
-                    light ? '#9bc4d6' : '#10405b', ink, 1);
+                    light ? '#9bc4d6' : '#10405b', edge, 1.15, 0.08);
 
                 // Camera-facing mask lips and the visible outer +X edge.
-                quad(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, -OPENING, Y_NEAR, MASK_HEIGHT, -OPENING, Y_FAR, MASK_HEIGHT, maskSide, ink, 1);
-                quad(-OPENING, Y_NEAR, 0, -MASK_EDGE, Y_NEAR, 0, -MASK_EDGE, Y_NEAR, MASK_HEIGHT, -OPENING, Y_NEAR, MASK_HEIGHT, maskSide, ink, 1);
-                quad(OPENING, Y_FAR, MASK_HEIGHT, MASK_EDGE, Y_FAR, MASK_HEIGHT, MASK_EDGE, Y_NEAR, MASK_HEIGHT, OPENING, Y_NEAR, MASK_HEIGHT, maskTop, ink, 1);
+                quad(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, -OPENING, Y_NEAR, MASK_HEIGHT, -OPENING, Y_FAR, MASK_HEIGHT, maskSide, ink, 1, 0.12);
+                quad(-OPENING, Y_NEAR, 0, -MASK_EDGE, Y_NEAR, 0, -MASK_EDGE, Y_NEAR, MASK_HEIGHT, -OPENING, Y_NEAR, MASK_HEIGHT, maskSide, ink, 1, 0.12);
+                quad(OPENING, Y_FAR, MASK_HEIGHT, MASK_EDGE, Y_FAR, MASK_HEIGHT, MASK_EDGE, Y_NEAR, MASK_HEIGHT, OPENING, Y_NEAR, MASK_HEIGHT, maskTop, ink, 1, 0.11);
                 drawGrid(OPENING, MASK_EDGE, Y_FAR, Y_NEAR, MASK_HEIGHT, 7, 6, light ? 'rgba(255,255,255,.35)' : 'rgba(220,242,252,.26)');
-                quad(MASK_EDGE, Y_FAR, 0, MASK_EDGE, Y_NEAR, 0, MASK_EDGE, Y_NEAR, MASK_HEIGHT, MASK_EDGE, Y_FAR, MASK_HEIGHT, maskSide, ink, 1);
-                quad(MASK_EDGE, Y_NEAR, 0, OPENING, Y_NEAR, 0, OPENING, Y_NEAR, MASK_HEIGHT, MASK_EDGE, Y_NEAR, MASK_HEIGHT, maskSide, ink, 1);
+                quad(MASK_EDGE, Y_FAR, 0, MASK_EDGE, Y_NEAR, 0, MASK_EDGE, Y_NEAR, MASK_HEIGHT, MASK_EDGE, Y_FAR, MASK_HEIGHT, maskSide, ink, 1, 0.12);
+                quad(MASK_EDGE, Y_NEAR, 0, OPENING, Y_NEAR, 0, OPENING, Y_NEAR, MASK_HEIGHT, MASK_EDGE, Y_NEAR, MASK_HEIGHT, maskSide, ink, 1, 0.12);
 
                 // Right exterior is camera-facing; the front cross-section is painted last to seal seams.
                 quad(X_EDGE, Y_FAR, -BODY_DEPTH, X_EDGE, Y_FAR, 0, X_EDGE, Y_NEAR, 0, X_EDGE, Y_NEAR, -BODY_DEPTH,
-                    light ? '#a6c6d5' : '#0d3047', ink, 1);
+                    light ? '#a6c6d5' : '#0d3047', ink, 1, 0.055);
                 ctx.beginPath();
                 move(-X_EDGE, Y_NEAR, -BODY_DEPTH); line(X_EDGE, Y_NEAR, -BODY_DEPTH);
                 line(X_EDGE, Y_NEAR, 0); line(OPENING, Y_NEAR, 0); line(OPENING, Y_NEAR, -depth);
                 line(-OPENING, Y_NEAR, -depth); line(-OPENING, Y_NEAR, 0); line(-X_EDGE, Y_NEAR, 0); ctx.closePath();
-                ctx.fillStyle = light ? '#b5d3e1' : '#0c2b40'; ctx.fill();
+                fillFace(light ? '#b5d3e1' : '#0c2b40', 0.055);
                 ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.stroke();
+                line3(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, edge, 1.3);
+                line3(OPENING, Y_FAR, 0, OPENING, Y_NEAR, 0, edge, 1.0);
+                line3(-OPENING, Y_NEAR, -depth, OPENING, Y_NEAR, -depth, edge, 1.1);
             }
 
-            function shouldRun() { return inView && !document.hidden && !userPaused && !reducedMotion.matches; }
+            function shouldRun() { return inView && !document.hidden && !userPaused && !reducedMotion.matches && !compactViewport.matches; }
             function frame(now) {
                 rafId = 0;
                 if (!running) return;
@@ -1256,7 +1280,7 @@
                 else { running = false; previousFrame = 0; }
             }
             function updateRunning() {
-                if (reducedMotion.matches) {
+                if (reducedMotion.matches || compactViewport.matches) {
                     running = false; previousFrame = 0;
                     if (rafId) cancelAnimationFrame(rafId);
                     rafId = 0;
@@ -1292,6 +1316,7 @@
             intersection.observe(stage);
             document.addEventListener('visibilitychange', updateRunning);
             reducedMotion.addEventListener('change', updateRunning);
+            compactViewport.addEventListener('change', updateRunning);
             const themeObserver = new MutationObserver(() => {
                 theme = document.documentElement.getAttribute('data-theme') || 'dark';
                 draw();
