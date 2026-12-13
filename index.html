@@ -354,17 +354,23 @@
             --feature-line: rgba(3,105,161,.30); --feature-trench-edge: rgba(3,105,161,.62); --feature-grid: rgba(3,105,161,.20); --feature-mask-grid: rgba(255,255,255,.35);
         }
         .process-hero-caption { position: absolute; left: clamp(1.5rem, 7vw, 6rem); bottom: .75rem; color: var(--text-muted); font: 500 .62rem/1.4 'Roboto Mono', monospace; letter-spacing: .09em; text-transform: uppercase; }
-        .process-motion-toggle { position: absolute; right: clamp(1.5rem, 7vw, 6rem); bottom: .35rem; z-index: 3; display: none; padding: .4rem .65rem; border: 1px solid rgba(148,163,184,.35); border-radius: .5rem; color: var(--text-muted); font-size: .7rem; background: rgba(2,6,23,.28); transition: color var(--transition-fast), border-color var(--transition-fast); pointer-events: auto; }
-        .process-hero.has-canvas .process-motion-toggle { display: inline-flex; }
-        .process-motion-toggle[hidden] { display: none !important; }
+        .process-hero-controls { position: absolute; right: clamp(1.5rem, 7vw, 6rem); bottom: .35rem; z-index: 3; display: flex; align-items: center; gap: .5rem; pointer-events: auto; }
+        .process-motion-toggle, .process-mode-select { display: none; padding: .4rem .65rem; border: 1px solid rgba(148,163,184,.35); border-radius: .5rem; color: var(--text-muted); font-size: .7rem; background: rgba(2,6,23,.28); transition: color var(--transition-fast), border-color var(--transition-fast); }
+        .process-hero.is-animated .process-motion-toggle, .process-hero.is-animated .process-mode-select { display: inline-flex; }
+        .process-motion-toggle[hidden], .process-mode-select[hidden] { display: none !important; }
+        .process-mode-caption-live { display: none; }
+        .process-hero.is-animated .process-mode-caption-static { display: none; }
+        .process-hero.is-animated .process-mode-caption-live { display: inline; }
         .process-motion-toggle:hover { color: var(--text-light); border-color: var(--primary); }
-        .process-motion-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-        [data-theme="light"] .process-motion-toggle { border-color: rgba(100,116,139,.45); color: #0369a1; background: rgba(248,250,252,.42); }
+        .process-motion-toggle:focus-visible, .process-mode-select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+        [data-theme="light"] .process-motion-toggle, [data-theme="light"] .process-mode-select { border-color: rgba(100,116,139,.45); color: #0369a1; background: rgba(248,250,252,.72); }
         [data-theme="light"] .process-hero-caption { color: #475569; }
         @media (prefers-reduced-motion: reduce), (max-width: 767px) {
             #process-figure .process-hero-stage canvas { opacity: 0 !important; visibility: hidden !important; }
             #process-figure .process-hero-stage svg { opacity: 1 !important; visibility: visible !important; }
-            #process-figure .process-motion-toggle { display: none !important; }
+            #process-figure .process-motion-toggle, #process-figure .process-mode-select { display: none !important; }
+            #process-figure .process-mode-caption-static { display: inline !important; }
+            #process-figure .process-mode-caption-live { display: none !important; }
         }
         .text-gradient { background-image: linear-gradient(120deg, #f1f5f9, #7dd3fc); }
         #header nav { gap: 2rem; }
@@ -435,7 +441,7 @@
                 mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 88%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 10%, rgba(0,0,0,.22) 20%, rgba(0,0,0,.76) 32%, #000 50%, rgba(0,0,0,.76) 68%, rgba(0,0,0,.22) 80%, transparent 90%, transparent 100%);
             }
             .process-hero-caption { left: 1.5rem; bottom: .25rem; }
-            .process-motion-toggle { right: 1.5rem; bottom: .05rem; }
+            .process-hero-controls { right: 1.5rem; bottom: .05rem; }
             .hero-layout { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
             .hero-title { font-size: clamp(2.5rem, 10vw, 4rem); }
             .hero-portrait { max-width: 260px; width: 100%; justify-self: center; }
@@ -629,9 +635,9 @@
                 </figure>
             </div>
             <figure class="process-hero" id="process-figure" aria-labelledby="process-caption">
-                <figcaption class="process-hero-caption" id="process-caption">Illustrative · anisotropic etch</figcaption>
+                <figcaption class="process-hero-caption" id="process-caption">Illustrative · <span class="process-mode-caption-static">anisotropic etch</span><span class="process-mode-caption-live">anisotropic etch</span></figcaption>
                 <div class="process-hero-stage">
-                    <svg class="process-figure-fallback" viewBox="0 0 960 340" role="img" aria-label="Illustrative orthographic mesh of a fully etched opening with stationary mask strips, vertical sidewalls, and a flat trench floor">
+                    <svg class="process-figure-fallback" viewBox="0 0 960 340" aria-hidden="true">
                         <defs><clipPath id="feature-floor-visible" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="531.23" height="340"/></clipPath></defs>
                         <path d="M181.31 20.40 L426.77 53.12 L356.50 125.65 L111.04 92.93 Z" fill="var(--feature-mask-top)" fill-opacity="0.11" stroke="var(--feature-line)"/>
                         <path d="M426.77 154.11 L601.50 177.40 L531.23 249.93 L356.50 226.64 Z" fill="var(--feature-floor)" fill-opacity="0.08" stroke="var(--feature-line)" clip-path="url(#feature-floor-visible)"/>
@@ -650,7 +656,15 @@
                     </svg>
                     <canvas class="process-figure-canvas" aria-hidden="true"></canvas>
                 </div>
-                <button class="process-motion-toggle focus-ring" type="button" hidden>Pause animation</button>
+                <div class="process-hero-controls">
+                    <label class="sr-only" for="process-mode-select">Process mode</label>
+                    <select class="process-mode-select focus-ring" id="process-mode-select" hidden>
+                        <option value="anisotropic">Anisotropic etch</option>
+                        <option value="isotropic">Isotropic etch</option>
+                        <option value="conformal">Conformal deposition</option>
+                    </select>
+                    <button class="process-motion-toggle focus-ring" type="button" hidden>Pause animation</button>
+                </div>
             </figure>
 
         </section>
@@ -1113,10 +1127,12 @@
             const canvas = figure.querySelector('.process-figure-canvas');
             const fallback = figure.querySelector('.process-figure-fallback');
             const button = figure.querySelector('.process-motion-toggle');
+            const modeSelect = figure.querySelector('.process-mode-select');
+            const modeCaption = figure.querySelector('.process-mode-caption-live');
             const ctx = canvas && canvas.getContext('2d');
             const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
             const compactViewport = window.matchMedia('(max-width: 767px)');
-            if (!stage || !canvas || !fallback || !button || !ctx || !('IntersectionObserver' in window)) return;
+            if (!stage || !canvas || !fallback || !button || !modeSelect || !modeCaption || !ctx || !('IntersectionObserver' in window)) return;
 
             const ETCH_SECONDS = 8;
             const HOLD_SECONDS = 2;
@@ -1128,10 +1144,14 @@
             const MASK_EDGE = X_EDGE;
             const MASK_HEIGHT = 0.23;
             const BODY_DEPTH = 1.45;
+            const DEPOSITION_CHANNEL_DEPTH = 1.0;
+            const MAX_FILM_THICKNESS = 0.34;
+            const WALL_SEGMENTS = 10;
             const Y_FAR = 0;
             const Y_NEAR = 2.35;
             let width = 0, height = 0, dpr = 1, elapsed = 0, previousFrame = 0;
             let running = false, inView = false, userPaused = false, rafId = 0;
+            let processMode = modeSelect.value || 'anisotropic';
             let theme = document.documentElement.getAttribute('data-theme') || 'dark';
             let viewCos = 1, viewSin = 0, pitchSin = 0, pitchCos = 1, viewScale = 1, viewCenterX = 0, viewCenterY = 0;
 
@@ -1147,22 +1167,24 @@
             function line(x, y, z) {
                 ctx.lineTo(projectX(x, y), projectY(x, y, z));
             }
-            function fillFace(fill, alpha) {
+            function fillFace(fill, alpha, eraseBehind) {
                 ctx.save();
-                ctx.globalCompositeOperation = 'destination-out';
-                ctx.globalAlpha = 1;
-                ctx.fillStyle = '#000';
-                ctx.fill();
+                if (eraseBehind !== false) {
+                    ctx.globalCompositeOperation = 'destination-out';
+                    ctx.globalAlpha = 1;
+                    ctx.fillStyle = '#000';
+                    ctx.fill();
+                }
                 ctx.globalCompositeOperation = 'source-over';
                 ctx.globalAlpha = alpha;
                 ctx.fillStyle = fill;
                 ctx.fill();
                 ctx.restore();
             }
-            function quad(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, fill, stroke, lineWidth, alpha) {
+            function quad(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, fill, stroke, lineWidth, alpha, eraseBehind) {
                 ctx.beginPath();
                 move(x1, y1, z1); line(x2, y2, z2); line(x3, y3, z3); line(x4, y4, z4); ctx.closePath();
-                fillFace(fill, alpha === undefined ? 0.10 : alpha);
+                fillFace(fill, alpha === undefined ? 0.10 : alpha, eraseBehind);
                 if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth || 1; ctx.stroke(); }
             }
             function line3(x1, y1, z1, x2, y2, z2, color, lineWidth) {
@@ -1181,6 +1203,79 @@
                 }
                 ctx.strokeStyle = color; ctx.lineWidth = 0.8; ctx.stroke();
             }
+            function drawCurvedEtchWall(radius, fill, stroke) {
+                if (radius <= 0.01) return;
+                for (let i = 0; i < WALL_SEGMENTS; i++) {
+                    const a0 = i * Math.PI / (2 * WALL_SEGMENTS);
+                    const a1 = (i + 1) * Math.PI / (2 * WALL_SEGMENTS);
+                    const x0 = -OPENING - radius * Math.sin(a0), z0 = -radius * Math.cos(a0);
+                    const x1 = -OPENING - radius * Math.sin(a1), z1 = -radius * Math.cos(a1);
+                    quad(x0, Y_FAR, z0, x0, Y_NEAR, z0, x1, Y_NEAR, z1, x1, Y_FAR, z1, fill, stroke, 0.75, 0.075);
+                }
+            }
+            function drawWallGridX(x, z0, z1, y0, y1, nz, ny, color) {
+                ctx.beginPath();
+                for (let i = 1; i < nz; i++) {
+                    const z = z0 + (z1 - z0) * i / nz;
+                    move(x, y0, z); line(x, y1, z);
+                }
+                for (let j = 1; j < ny; j++) {
+                    const y = y0 + (y1 - y0) * j / ny;
+                    move(x, y, z0); line(x, y, z1);
+                }
+                ctx.strokeStyle = color; ctx.lineWidth = 0.8; ctx.stroke();
+            }
+            function drawConformalFilm(thickness, fill, edge, ink, light) {
+                if (thickness <= 0.001) return;
+                const floorZ = -DEPOSITION_CHANNEL_DEPTH + thickness;
+                const wallLow = -DEPOSITION_CHANNEL_DEPTH + thickness;
+                const filmGrid = light ? 'rgba(109,40,217,.28)' : 'rgba(221,214,254,.30)';
+                // A thin cap follows the mask tops and the fixed reference shoulders.
+                quad(-MASK_EDGE, Y_FAR, MASK_HEIGHT + thickness, -OPENING + thickness, Y_FAR, MASK_HEIGHT + thickness,
+                    -OPENING + thickness, Y_NEAR, MASK_HEIGHT + thickness, -MASK_EDGE, Y_NEAR, MASK_HEIGHT + thickness,
+                    fill, edge, 1, 0.22, false);
+                quad(OPENING - thickness, Y_FAR, MASK_HEIGHT + thickness, MASK_EDGE, Y_FAR, MASK_HEIGHT + thickness,
+                    MASK_EDGE, Y_NEAR, MASK_HEIGHT + thickness, OPENING - thickness, Y_NEAR, MASK_HEIGHT + thickness,
+                    fill, edge, 1, 0.22, false);
+                drawGrid(-MASK_EDGE, -OPENING + thickness, Y_FAR, Y_NEAR, MASK_HEIGHT + thickness, 7, 6, filmGrid);
+                drawGrid(OPENING - thickness, MASK_EDGE, Y_FAR, Y_NEAR, MASK_HEIGHT + thickness, 7, 6, filmGrid);
+                // The film follows both vertical walls and the planar floor, narrowing but not closing the channel.
+                quad(-OPENING + thickness, Y_FAR, 0, -OPENING + thickness, Y_NEAR, 0,
+                    -OPENING + thickness, Y_NEAR, MASK_HEIGHT + thickness, -OPENING + thickness, Y_FAR, MASK_HEIGHT + thickness,
+                    fill, edge, 1, 0.25, false);
+                quad(-OPENING + thickness, Y_FAR, wallLow, -OPENING + thickness, Y_NEAR, wallLow,
+                    -OPENING + thickness, Y_NEAR, 0, -OPENING + thickness, Y_FAR, 0,
+                    fill, edge, 1, 0.25, false);
+                quad(-OPENING + thickness, Y_FAR, floorZ, OPENING - thickness, Y_FAR, floorZ,
+                    OPENING - thickness, Y_NEAR, floorZ, -OPENING + thickness, Y_NEAR, floorZ,
+                    fill, edge, 1, 0.24, false);
+                drawWallGridX(-OPENING + thickness, wallLow, MASK_HEIGHT + thickness, Y_FAR, Y_NEAR, 6, 5, filmGrid);
+                drawGrid(-OPENING + thickness, OPENING - thickness, Y_FAR, Y_NEAR, floorZ, 6, 6, filmGrid);
+
+                // Front section bands expose the film thickness at each interface; corner joins are illustrative.
+                quad(-MASK_EDGE, Y_NEAR, MASK_HEIGHT, -OPENING, Y_NEAR, MASK_HEIGHT,
+                    -OPENING, Y_NEAR, MASK_HEIGHT + thickness, -MASK_EDGE, Y_NEAR, MASK_HEIGHT + thickness,
+                    fill, edge, 1, 0.28, false);
+                quad(OPENING, Y_NEAR, MASK_HEIGHT, MASK_EDGE, Y_NEAR, MASK_HEIGHT,
+                    MASK_EDGE, Y_NEAR, MASK_HEIGHT + thickness, OPENING, Y_NEAR, MASK_HEIGHT + thickness,
+                    fill, edge, 1, 0.28, false);
+                quad(-OPENING, Y_NEAR, wallLow, -OPENING + thickness, Y_NEAR, wallLow,
+                    -OPENING + thickness, Y_NEAR, MASK_HEIGHT + thickness, -OPENING, Y_NEAR, MASK_HEIGHT + thickness,
+                    fill, edge, 1, 0.42, false);
+                quad(OPENING - thickness, Y_NEAR, wallLow, OPENING, Y_NEAR, wallLow,
+                    OPENING, Y_NEAR, MASK_HEIGHT + thickness, OPENING - thickness, Y_NEAR, MASK_HEIGHT + thickness,
+                    fill, edge, 1, 0.42, false);
+                quad(-OPENING, Y_NEAR, -DEPOSITION_CHANNEL_DEPTH,
+                    OPENING, Y_NEAR, -DEPOSITION_CHANNEL_DEPTH,
+                    OPENING, Y_NEAR, floorZ,
+                    -OPENING, Y_NEAR, floorZ,
+                    fill, edge, 1, 0.42, false);
+                ctx.strokeStyle = edge; ctx.lineWidth = 1.4;
+                ctx.beginPath(); move(-OPENING + thickness, Y_FAR, 0); line(-OPENING + thickness, Y_NEAR, 0);
+                move(OPENING - thickness, Y_FAR, 0); line(OPENING - thickness, Y_NEAR, 0);
+                move(-OPENING + thickness, Y_FAR, floorZ); line(OPENING - thickness, Y_FAR, floorZ);
+                ctx.stroke();
+            }
 
             function resize() {
                 const box = stage.getBoundingClientRect();
@@ -1198,6 +1293,8 @@
                 if (!width || !height) return;
                 const yaw = 0.32 + Math.sin(elapsed * 0.16) * 0.025;
                 const pitch = 0.38;
+                const conformal = processMode === 'conformal';
+                const isotropic = processMode === 'isotropic';
                 viewCos = Math.cos(yaw); viewSin = Math.sin(yaw);
                 pitchSin = Math.sin(pitch); pitchCos = Math.cos(pitch);
                 let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -1206,7 +1303,7 @@
                     for (let iy = 0; iy <= 1; iy++) {
                         const y = iy ? Y_NEAR : Y_FAR;
                         for (let iz = 0; iz <= 1; iz++) {
-                            const z = iz ? MASK_HEIGHT : -BODY_DEPTH;
+                            const z = iz ? MASK_HEIGHT + (conformal ? MAX_FILM_THICKNESS : 0) : -BODY_DEPTH;
                             const px = x * viewCos - y * viewSin;
                             const py = (x * viewSin + y * viewCos) * pitchSin - z * pitchCos;
                             minX = Math.min(minX, px); maxX = Math.max(maxX, px);
@@ -1224,14 +1321,19 @@
                 const floorFill = light ? '#acd2e3' : '#12516e';
                 const maskTop = light ? '#9bacb7' : '#8ea3b2';
                 const maskSide = light ? '#758b99' : '#586f80';
+                const filmFill = light ? '#c4b5fd' : '#a78bfa';
+                const filmEdge = light ? 'rgba(109,40,217,.66)' : 'rgba(221,214,254,.72)';
                 const cycle = elapsed % PERIOD;
-                let depth = Math.min(1.0, cycle / ETCH_SECONDS);
+                let progress = Math.min(1.0, cycle / ETCH_SECONDS);
                 let alpha = 1;
                 if (cycle >= ETCH_SECONDS + HOLD_SECONDS) {
                     const transition = cycle - ETCH_SECONDS - HOLD_SECONDS;
                     if (transition < FADE_SECONDS) alpha = 1 - transition / FADE_SECONDS;
-                    else { depth = 0; alpha = (transition - FADE_SECONDS) / FADE_SECONDS; }
+                    else { progress = 0; alpha = (transition - FADE_SECONDS) / FADE_SECONDS; }
                 }
+                const radius = isotropic ? progress : 0;
+                const filmThickness = conformal ? MAX_FILM_THICKNESS * progress : 0;
+                const depth = conformal ? DEPOSITION_CHANNEL_DEPTH : progress;
                 ctx.clearRect(0, 0, width, height);
                 canvas.style.setProperty('--etch-opacity', String(Math.max(0, Math.min(1, alpha))));
 
@@ -1241,8 +1343,9 @@
                 drawGrid(-OPENING, OPENING, Y_FAR, Y_NEAR, -depth, 8, 6, fine);
                 drawGrid(-MASK_EDGE, -OPENING, Y_FAR, Y_NEAR, MASK_HEIGHT, 7, 6, light ? 'rgba(255,255,255,.35)' : 'rgba(220,242,252,.26)');
 
-                // The left trench wall faces the camera; the opposite inner wall is occluded.
-                quad(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, -OPENING, Y_NEAR, -depth, -OPENING, Y_FAR, -depth,
+                // The exposed left wall faces the camera; isotropic etching rounds the corner under the fixed mask.
+                if (isotropic) drawCurvedEtchWall(radius, light ? '#9bc4d6' : '#10405b', edge);
+                else quad(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, -OPENING, Y_NEAR, -depth, -OPENING, Y_FAR, -depth,
                     light ? '#9bc4d6' : '#10405b', edge, 1.15, 0.08);
 
                 // Camera-facing mask lips and the visible outer +X edge.
@@ -1258,13 +1361,32 @@
                     light ? '#a6c6d5' : '#0d3047', ink, 1, 0.055);
                 ctx.beginPath();
                 move(-X_EDGE, Y_NEAR, -BODY_DEPTH); line(X_EDGE, Y_NEAR, -BODY_DEPTH);
-                line(X_EDGE, Y_NEAR, 0); line(OPENING, Y_NEAR, 0); line(OPENING, Y_NEAR, -depth);
-                line(-OPENING, Y_NEAR, -depth); line(-OPENING, Y_NEAR, 0); line(-X_EDGE, Y_NEAR, 0); ctx.closePath();
+                line(X_EDGE, Y_NEAR, 0);
+                if (isotropic) {
+                    line(OPENING + radius, Y_NEAR, 0);
+                    for (let i = 1; i <= WALL_SEGMENTS; i++) {
+                        const angle = Math.PI / 2 - i * Math.PI / (2 * WALL_SEGMENTS);
+                        line(OPENING + radius * Math.sin(angle), Y_NEAR, -radius * Math.cos(angle));
+                    }
+                    line(-OPENING, Y_NEAR, -radius);
+                    for (let i = 1; i <= WALL_SEGMENTS; i++) {
+                        const angle = i * Math.PI / (2 * WALL_SEGMENTS);
+                        line(-OPENING - radius * Math.sin(angle), Y_NEAR, -radius * Math.cos(angle));
+                    }
+                    line(-X_EDGE, Y_NEAR, 0);
+                } else {
+                    line(OPENING, Y_NEAR, 0); line(OPENING, Y_NEAR, -depth);
+                    line(-OPENING, Y_NEAR, -depth); line(-OPENING, Y_NEAR, 0); line(-X_EDGE, Y_NEAR, 0);
+                }
+                ctx.closePath();
                 fillFace(light ? '#b5d3e1' : '#0c2b40', 0.055);
                 ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.stroke();
-                line3(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, edge, 1.3);
-                line3(OPENING, Y_FAR, 0, OPENING, Y_NEAR, 0, edge, 1.0);
-                line3(-OPENING, Y_NEAR, -depth, OPENING, Y_NEAR, -depth, edge, 1.1);
+                if (conformal) drawConformalFilm(filmThickness, filmFill, filmEdge, ink, light);
+                else {
+                    line3(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, edge, 1.3);
+                    line3(OPENING, Y_FAR, 0, OPENING, Y_NEAR, 0, edge, 1.0);
+                    line3(-OPENING, Y_NEAR, -depth, OPENING, Y_NEAR, -depth, edge, 1.1);
+                }
             }
 
             function shouldRun() { return inView && !document.hidden && !userPaused && !reducedMotion.matches && !compactViewport.matches; }
@@ -1285,10 +1407,13 @@
                     if (rafId) cancelAnimationFrame(rafId);
                     rafId = 0;
                     canvas.classList.remove('is-ready'); fallback.classList.remove('is-hidden');
+                    figure.classList.remove('is-animated');
                     button.hidden = true;
+                    modeSelect.hidden = true;
                     return;
                 }
                 button.hidden = false;
+                modeSelect.hidden = false;
                 button.textContent = userPaused ? 'Resume animation' : 'Pause animation';
                 if (userPaused) {
                     canvas.classList.add('is-ready');
@@ -1303,11 +1428,18 @@
                     if (rafId) cancelAnimationFrame(rafId);
                     rafId = 0;
                 }
+                figure.classList.toggle('is-animated', canvas.classList.contains('is-ready'));
             }
 
             button.addEventListener('click', () => {
                 userPaused = !userPaused;
                 updateRunning();
+            });
+            modeSelect.addEventListener('change', () => {
+                processMode = modeSelect.value;
+                if (processMode === 'conformal') modeCaption.textContent = 'conformal deposition';
+                else modeCaption.textContent = processMode === 'isotropic' ? 'isotropic etch' : 'anisotropic etch';
+                draw();
             });
             const intersection = new IntersectionObserver((entries) => {
                 inView = entries[0].isIntersecting;
