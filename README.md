@@ -17,7 +17,8 @@ Features include:
 - Reduced-motion support.
 - Search and social-sharing metadata, plus structured person data.
 - A WebP portrait with a JPEG fallback.
-- A hero-only feature-scale process surface with an orthographic 2D canvas renderer. Desktop visitors can select anisotropic etching, isotropic etching with sampled undercut, or conformal film growth over a fixed channel. A static anisotropic SVG remains available when the canvas is unavailable, on narrow screens, or when reduced motion is requested; the animation pauses outside the hero and in hidden tabs.
+- A hero backdrop of a faint die grid that fades toward the edges, with a soft light slowly sweeping across it. It is pure CSS (a transform animation, no canvas), and the light holds still when reduced motion is requested.
+- A Process Visualization section (`#process`) with a two-trench etch at full size, live depth and mask-loss tiles, and a selector for the other illustrative modes: anisotropic etch, isotropic etch with undercut, and conformal deposition. With reduced motion it shows a still of the final state; without JavaScript the tiles still list the final values. The section card has no backdrop blur, because re-blurring behind a live canvas every frame halved the frame rate.
 - Navigation that highlights the section in view.
 - A print layout that expands every role history.
 
@@ -39,7 +40,7 @@ Features include:
 
 ## Preview locally
 
-The site uses plain HTML, CSS, and JavaScript. Tailwind CSS is precompiled into `tailwind.css`, icons are inline SVGs, fonts are self-hosted in `fonts/`, and the hero process surface is drawn on a 2D canvas with an inline SVG fallback. The process geometries are illustrative rather than solved process simulations; the conformal mode uses simplified corner joins. Nothing loads from an external service, so the site works offline.
+The site uses plain HTML, CSS, and JavaScript. Tailwind CSS is precompiled into `tailwind.css`, icons are inline SVGs, fonts are self-hosted in `fonts/`, the hero backdrop is pure CSS, and the Process Visualization figures are drawn on a 2D canvas. The process geometries are illustrative rather than solved process simulations; the conformal mode uses simplified corner joins, and the particle paths are drawn for illustration, not computed Monte Carlo transport. Nothing loads from an external service, so the site works offline.
 
 Clone the repository:
 
@@ -94,3 +95,7 @@ Use a branch and pull request to review changes before merging into `main`. Chec
 Interface and section icons are inline SVGs from [Font Awesome Free 6.4.0](https://fontawesome.com/license/free) (icons under CC BY 4.0).
 
 The seven AI and ML badge logos are embedded SVGs from [Simple Icons v16.34.0](https://github.com/simple-icons/simple-icons/tree/16.34.0), distributed under CC0. Codex uses the OpenAI mark, and Claude Code uses the Claude mark. Icons inherit the badge color and are hidden from assistive technology because each badge includes its tool name.
+
+## Process visualization data
+
+The Process Visualization section (`#process`) plays back precomputed trench outlines from `data/trench-etch-frames.json`. Each frame stores the cross-section outline in nanometres plus the two trench depths and the mask loss shown in the tiles; the page interpolates between frames and extrudes the outline for display. It is an illustrative animation, not an actual process simulation, and its values are not calibrated to any process or tool. If the file cannot load (for example when opening `index.html` from disk), the trench option is disabled and the section falls back to the illustrative anisotropic etch.
