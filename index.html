@@ -1386,6 +1386,20 @@
                     line3(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, edge, 1.3);
                     line3(OPENING, Y_FAR, 0, OPENING, Y_NEAR, 0, edge, 1.0);
                     line3(-OPENING, Y_NEAR, -depth, OPENING, Y_NEAR, -depth, edge, 1.1);
+                    if (isotropic && !light && radius > 0.01) {
+                        // Highlight only the camera-facing undercut, not the surrounding mesh.
+                        ctx.beginPath();
+                        for (let side = -1; side <= 1; side += 2) {
+                            move(side * OPENING, Y_NEAR, -radius);
+                            for (let i = 1; i <= WALL_SEGMENTS; i++) {
+                                const angle = i * Math.PI / (2 * WALL_SEGMENTS);
+                                line(side * (OPENING + radius * Math.sin(angle)), Y_NEAR, -radius * Math.cos(angle));
+                            }
+                        }
+                        ctx.strokeStyle = 'rgba(186, 230, 253, .82)';
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+                    }
                 }
             }
 
