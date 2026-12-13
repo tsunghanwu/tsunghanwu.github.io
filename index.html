@@ -1394,7 +1394,7 @@
                     const next = Object.keys(MODES).find((key) => datasets[key] !== 'failed');
                     if (next) { if (modeSelect) modeSelect.value = next; setMode(next); }
                     else {
-                        // Nothing loads: hide the canvas and keep the trench labels that match the static values.
+                        // Nothing loads: hide the canvas and keep the trench labels that match the values in the HTML.
                         processMode = 'trench';
                         if (modeSelect) modeSelect.value = 'trench';
                         updateText();
