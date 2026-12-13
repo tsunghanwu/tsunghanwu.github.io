@@ -330,10 +330,11 @@
         .glass-card:hover { transform: none; box-shadow: 0 8px 24px rgba(0,0,0,.12); border-color: rgba(56,189,248,.25); }
         #home { position: relative; isolation: isolate; overflow: hidden; }
         .hero-layout { position: relative; z-index: 2; }
-        }
         .process-motion-toggle, .process-mode-select { display: none; padding: .4rem .65rem; border: 1px solid rgba(148,163,184,.35); border-radius: .5rem; color: var(--text-muted); font-size: .7rem; background: rgba(2,6,23,.28); transition: color var(--transition-fast), border-color var(--transition-fast); }
         .process-motion-toggle[hidden], .process-mode-select[hidden] { display: none !important; }
         .process-motion-toggle:hover { color: var(--text-light); border-color: var(--primary); }
+        .process-mode-select option { color: #e2e8f0; background: #0f172a; }
+        [data-theme="light"] .process-mode-select option { color: #0f172a; background: #fff; }
         .process-motion-toggle:focus-visible, .process-mode-select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
         [data-theme="light"] .process-motion-toggle, [data-theme="light"] .process-mode-select { border-color: rgba(100,116,139,.45); color: #0369a1; background: rgba(248,250,252,.72); }
         /* Hero backdrop: a faint die grid with a soft light that slowly sweeps across it. */
@@ -502,7 +503,6 @@
 
         @media (max-width: 400px) {
             #header-inner > a { font-size: 1rem; }
-        }
         }
 
         /* Theme toggle */
