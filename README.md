@@ -18,7 +18,7 @@ Features include:
 - Search and social-sharing metadata, plus structured person data.
 - A WebP portrait with a JPEG fallback.
 - A hero backdrop of a faint die grid that fades toward the edges, with a soft light slowly sweeping across it. It is pure CSS (a transform animation, no canvas), and the light holds still when reduced motion is requested.
-- A Process Visualization section (`#process`) with a two-trench etch at full size, live depth and mask-loss tiles, and a selector for the other illustrative modes: anisotropic etch, isotropic etch with undercut, and conformal deposition. With reduced motion it shows a still of the final state; without JavaScript the tiles still list the final values. The section card has no backdrop blur, because re-blurring behind a live canvas every frame halved the frame rate.
+- A Process Visualization section (`#process`) with four illustrative modes (a two-trench etch, an anisotropic etch and an isotropic etch, each with mask loss, and a conformal deposition), live value tiles, and a mode selector. With reduced motion it shows a still of the final state; without JavaScript the tiles still list the final values. The section card has no backdrop blur, because re-blurring behind a live canvas every frame halved the frame rate.
 - Navigation that highlights the section in view.
 - A print layout that expands every role history.
 
@@ -40,7 +40,7 @@ Features include:
 
 ## Preview locally
 
-The site uses plain HTML, CSS, and JavaScript. Tailwind CSS is precompiled into `tailwind.css`, icons are inline SVGs, fonts are self-hosted in `fonts/`, the hero backdrop is pure CSS, and the Process Visualization figures are drawn on a 2D canvas. The process geometries are illustrative rather than solved process simulations; the conformal mode uses simplified corner joins, and the particle paths are drawn for illustration, not computed Monte Carlo transport. Nothing loads from an external service, so the site works offline.
+The site uses plain HTML, CSS, and JavaScript. Tailwind CSS is precompiled into `tailwind.css`, icons are inline SVGs, fonts are self-hosted in `fonts/`, the hero backdrop is pure CSS, and the Process Visualization figures are drawn on a 2D canvas. The process geometries are illustrative rather than solved process simulations, and the particle paths are drawn for illustration, not computed Monte Carlo transport. Nothing loads from an external service, so the site works offline.
 
 Clone the repository:
 
@@ -98,4 +98,4 @@ The seven AI and ML badge logos are embedded SVGs from [Simple Icons v16.34.0](h
 
 ## Process visualization data
 
-The Process Visualization section (`#process`) plays back precomputed trench outlines from `data/trench-etch-frames.json`. Each frame stores the cross-section outline in nanometres plus the two trench depths and the mask loss shown in the tiles; the page interpolates between frames and extrudes the outline for display. It is an illustrative animation, not an actual process simulation, and its values are not calibrated to any process or tool. If the file cannot load (for example when opening `index.html` from disk), the trench option is disabled and the section falls back to the illustrative anisotropic etch.
+The Process Visualization section (`#process`) plays back precomputed outlines, one file per mode in `data/`: `trench-etch-frames.json`, `anisotropic-etch-frames.json`, `isotropic-etch-frames.json` and `deposition-frames.json`. Each frame stores the cross-section outline in nanometres plus the values shown in the tiles (`m`); the tile labels live in `index.html`. For the deposition file (`"film": true`) the first frame is the starting surface and the film is drawn between it and the current outline. The page interpolates between frames and extrudes the outline for display. These are illustrative animations, not actual process simulations, and their values are not calibrated to any process or tool. If a file cannot load (for example when opening `index.html` from disk), its option is disabled and the section switches to a mode that loads; if none load, the canvas is hidden and the tiles keep the trench values.

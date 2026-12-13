@@ -381,6 +381,7 @@
         .sim-metrics dt { color: #94a3b8; font-size: .8rem; }
         .sim-metrics dd { margin: .25rem 0 0; color: var(--accent); font: 700 clamp(1.35rem, 3vw, 1.9rem)/1.2 'Roboto Mono', monospace; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
         #process-showcase.is-illustrative .sim-metrics { opacity: .35; }
+        #process-showcase.is-unavailable .sim-stage, #process-showcase.is-unavailable .sim-toolbar { display: none; }
         .sim-note { margin-top: 1.25rem; color: #94a3b8; font-size: .8rem; line-height: 1.7; }
         [data-theme="light"] .sim-intro .sim-lead { color: #0f172a; }
         [data-theme="light"] .sim-intro, [data-theme="light"] .sim-note, [data-theme="light"] .sim-metrics dt { color: #475569; }
@@ -702,7 +703,7 @@
             <figure class="sim-showcase glass-card max-w-6xl mx-auto" id="process-showcase" aria-labelledby="process-showcase-caption">
                 <div class="sim-intro">
                     <p class="sim-lead">An illustrative masked trench etch.</p>
-                    <p>Two openings, 40&nbsp;nm and 80&nbsp;nm wide, are etched by vertical ions. The narrow trench etches more slowly because fewer ions reach the bottom of a narrow gap. The hard mask also wears away; the dashed line marks its original top.</p>
+                    <p class="sim-blurb">Two openings, 40&nbsp;nm and 80&nbsp;nm wide, are etched by vertical ions. The narrow trench etches more slowly because fewer ions reach the bottom of a narrow gap. The hard mask also wears away; the dashed line marks its original top.</p>
                 </div>
                 <div class="sim-stage" data-process-stage>
                     <canvas class="process-figure-canvas" aria-hidden="true"></canvas>
@@ -1137,34 +1138,58 @@
         document.getElementById('years').textContent = careerYears + '+ years';
 
         // --- Process visualization: illustrative etch and deposition figures ---
-        // options.metrics: elements that show the replay's live measurements.
-        function initProcessFigure(figure, options) {
+        // Every mode replays precomputed illustrative outlines; the tiles follow the replayed values.
+        function initProcessFigure(figure) {
             if (!figure) return;
             const stage = figure.querySelector('[data-process-stage]');
             const canvas = figure.querySelector('.process-figure-canvas');
             const button = figure.querySelector('.process-motion-toggle');
             const modeSelect = figure.querySelector('.process-mode-select');
             const modeCaption = figure.querySelector('.process-mode-caption-live');
+            const lead = figure.querySelector('.sim-lead');
+            const blurb = figure.querySelector('.sim-blurb');
+            const tiles = Array.from(figure.querySelectorAll('.sim-metrics > div')).map((tile) => ({
+                label: tile.querySelector('dt'), value: tile.querySelector('dd'),
+            }));
             const ctx = canvas && canvas.getContext('2d');
             const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
             const compactViewport = window.matchMedia('(max-width: 767px)');
-            const metrics = options.metrics || null;
             if (!stage || !canvas || !button || !modeCaption || !ctx || !('IntersectionObserver' in window)) return;
 
+            // Each mode replays precomputed illustrative outlines from a data file.
+            const MODES = {
+                trench: {
+                    url: 'data/trench-etch-frames.json', caption: 'trench etch with mask loss', beam: 'ion',
+                    lead: 'An illustrative masked trench etch.',
+                    text: 'Two openings, 40 nm and 80 nm wide, are etched by vertical ions. The narrow trench etches more slowly because fewer ions reach the bottom of a narrow gap. The hard mask also wears away; the dashed line marks its original top.',
+                    metrics: [['40 nm trench depth', 0, ' nm'], ['80 nm trench depth', 0, ' nm'], ['Mask loss (of 20 nm)', 1, ' nm']],
+                },
+                anisotropic: {
+                    url: 'data/anisotropic-etch-frames.json', caption: 'anisotropic etch', beam: 'ion',
+                    lead: 'An illustrative anisotropic etch.',
+                    text: 'Vertical ions etch an 80 nm opening straight down. The etch slows as the trench deepens, and the hard mask thins and rounds at its corners; the dashed line marks its original top.',
+                    metrics: [['Etch depth', 0, ' nm'], ['Aspect ratio', 1, ' : 1'], ['Mask loss (of 20 nm)', 1, ' nm']],
+                },
+                isotropic: {
+                    url: 'data/isotropic-etch-frames.json', caption: 'isotropic etch', beam: 'neutral',
+                    lead: 'An illustrative isotropic etch.',
+                    text: 'Neutral radicals etch a 40 nm opening in every direction, so the cavity spreads under the mask edges as it deepens. The mask wears slowly too; the dashed line marks its original top.',
+                    metrics: [['Etch depth', 0, ' nm'], ['Undercut per side', 0, ' nm'], ['Mask loss (of 20 nm)', 1, ' nm']],
+                },
+                conformal: {
+                    url: 'data/deposition-frames.json', caption: 'conformal deposition', beam: 'precursor',
+                    lead: 'An illustrative conformal deposition.',
+                    text: 'After the trench is etched and the mask removed, a film grows at the same rate on every exposed surface. Outer corners round off, while the top, sidewalls and bottom all gain the same thickness.',
+                    metrics: [['Film on top', 0, ' nm'], ['Film on sidewall', 0, ' nm'], ['Film at bottom', 0, ' nm']],
+                },
+            };
             const ETCH_SECONDS = 8;
             const HOLD_SECONDS = 2;
             const CROSSFADE_SECONDS = 1.5;
             const FADE_SECONDS = CROSSFADE_SECONDS / 2;
             const PERIOD = ETCH_SECONDS + HOLD_SECONDS + CROSSFADE_SECONDS;
             const X_EDGE = 4;
-            const OPENING = 1.05;
-            const MASK_EDGE = X_EDGE;
-            const MASK_HEIGHT_INITIAL = 0.23;
-            const MASK_LOSS_FRACTION = 0.2; // illustrative etch modes thin the mask by this fraction
-            const BODY_DEPTH = 1.45;
-            const DEPOSITION_CHANNEL_DEPTH = 1.0;
-            const MAX_FILM_THICKNESS = 0.34;
-            const WALL_SEGMENTS = 10;
+            const NM_PER_UNIT = 40;
             const Y_FAR = 0;
             const Y_NEAR = 2.35;
             // P2: illustrative particle paths (straight lines, first-hit only; not Monte Carlo results).
@@ -1179,16 +1204,12 @@
             const pX = new Float32Array(MAX_PARTICLES), pY = new Float32Array(MAX_PARTICLES), pZ = new Float32Array(MAX_PARTICLES);
             const pDX = new Float32Array(MAX_PARTICLES), pDZ = new Float32Array(MAX_PARTICLES), pTimer = new Float32Array(MAX_PARTICLES);
             const pState = new Uint8Array(MAX_PARTICLES); // 0 waiting, 1 flying, 2 impact
-            let maskHeight = MASK_HEIGHT_INITIAL;
-            let bodyBottom = -BODY_DEPTH, cycleStart = 0, captionKey = '';
-            // Two-trench etch: precomputed illustrative outlines loaded from a data file.
-            const REPLAY_URL = 'data/trench-etch-frames.json';
-            const REPLAY_NM_PER_UNIT = 40;
-            let replay = null, replayLoading = false, replayX = null, replayZ = null, replayKeys = null, replayOrder = null, replayCorner = null;
-            let replayMaskTop = 0.5, replayGhost = [], replayTime = 0, replayLoss = 0, replayDepth0 = 0, replayDepth1 = 0;
+            const datasets = {}; // mode -> prepared data, 'loading' or 'failed'
+            let replay = null, replayX = null, replayZ = null, replayKeys = null, replayOrder = null, replayCorner = null;
+            let replayMetrics = [], cycleStart = 0;
             let width = 0, height = 0, dpr = 1, elapsed = 0, previousFrame = 0;
             let running = false, inView = false, userPaused = false, rafId = 0;
-            let processMode = (modeSelect && modeSelect.value) || 'anisotropic';
+            let processMode = (modeSelect && modeSelect.value) || 'trench';
             let theme = document.documentElement.getAttribute('data-theme') || 'dark';
             let viewCos = 1, viewSin = 0, pitchSin = 0, pitchCos = 1, viewScale = 1, viewCenterX = 0, viewCenterY = 0;
 
@@ -1204,153 +1225,36 @@
             function line(x, y, z) {
                 ctx.lineTo(projectX(x, y), projectY(x, y, z));
             }
-            function fillFace(fill, alpha, eraseBehind) {
+            function fillFace(fill, alpha) {
                 ctx.save();
-                if (eraseBehind !== false) {
-                    ctx.globalCompositeOperation = 'destination-out';
-                    ctx.globalAlpha = 1;
-                    ctx.fillStyle = '#000';
-                    ctx.fill();
-                }
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#000';
+                ctx.fill();
                 ctx.globalCompositeOperation = 'source-over';
                 ctx.globalAlpha = alpha;
                 ctx.fillStyle = fill;
                 ctx.fill();
                 ctx.restore();
             }
-            function quad(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, fill, stroke, lineWidth, alpha, eraseBehind) {
+            function quad(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, fill, stroke, lineWidth, alpha) {
                 ctx.beginPath();
                 move(x1, y1, z1); line(x2, y2, z2); line(x3, y3, z3); line(x4, y4, z4); ctx.closePath();
-                fillFace(fill, alpha === undefined ? 0.10 : alpha, eraseBehind);
+                fillFace(fill, alpha);
                 if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth || 1; ctx.stroke(); }
             }
-            function line3(x1, y1, z1, x2, y2, z2, color, lineWidth) {
-                ctx.beginPath(); move(x1, y1, z1); line(x2, y2, z2);
-                ctx.strokeStyle = color; ctx.lineWidth = lineWidth || 1; ctx.stroke();
-            }
-            function drawGrid(x1, x2, y1, y2, z, nx, ny, color) {
-                ctx.beginPath();
-                for (let i = 1; i < nx; i++) {
-                    const x = x1 + (x2 - x1) * i / nx;
-                    move(x, y1, z); line(x, y2, z);
-                }
-                for (let j = 1; j < ny; j++) {
-                    const y = y1 + (y2 - y1) * j / ny;
-                    move(x1, y, z); line(x2, y, z);
-                }
-                ctx.strokeStyle = color; ctx.lineWidth = 0.8; ctx.stroke();
-            }
-            function drawCurvedEtchWall(radius, fill, stroke) {
-                if (radius <= 0.01) return;
-                for (let i = 0; i < WALL_SEGMENTS; i++) {
-                    const a0 = i * Math.PI / (2 * WALL_SEGMENTS);
-                    const a1 = (i + 1) * Math.PI / (2 * WALL_SEGMENTS);
-                    const x0 = -OPENING - radius * Math.sin(a0), z0 = -radius * Math.cos(a0);
-                    const x1 = -OPENING - radius * Math.sin(a1), z1 = -radius * Math.cos(a1);
-                    quad(x0, Y_FAR, z0, x0, Y_NEAR, z0, x1, Y_NEAR, z1, x1, Y_FAR, z1, fill, stroke, 0.75, 0.075);
-                }
-            }
-            function drawWallGridX(x, z0, z1, y0, y1, nz, ny, color) {
-                ctx.beginPath();
-                for (let i = 1; i < nz; i++) {
-                    const z = z0 + (z1 - z0) * i / nz;
-                    move(x, y0, z); line(x, y1, z);
-                }
-                for (let j = 1; j < ny; j++) {
-                    const y = y0 + (y1 - y0) * j / ny;
-                    move(x, y, z0); line(x, y, z1);
-                }
-                ctx.strokeStyle = color; ctx.lineWidth = 0.8; ctx.stroke();
-            }
-            function drawConformalFilm(thickness, fill, edge, ink, light) {
-                if (thickness <= 0.001) return;
-                const floorZ = -DEPOSITION_CHANNEL_DEPTH + thickness;
-                const wallLow = -DEPOSITION_CHANNEL_DEPTH + thickness;
-                const filmGrid = light ? 'rgba(109,40,217,.28)' : 'rgba(221,214,254,.30)';
-                // A thin cap follows the mask tops and the fixed reference shoulders.
-                quad(-MASK_EDGE, Y_FAR, maskHeight + thickness, -OPENING + thickness, Y_FAR, maskHeight + thickness,
-                    -OPENING + thickness, Y_NEAR, maskHeight + thickness, -MASK_EDGE, Y_NEAR, maskHeight + thickness,
-                    fill, edge, 1, 0.22, false);
-                quad(OPENING - thickness, Y_FAR, maskHeight + thickness, MASK_EDGE, Y_FAR, maskHeight + thickness,
-                    MASK_EDGE, Y_NEAR, maskHeight + thickness, OPENING - thickness, Y_NEAR, maskHeight + thickness,
-                    fill, edge, 1, 0.22, false);
-                drawGrid(-MASK_EDGE, -OPENING + thickness, Y_FAR, Y_NEAR, maskHeight + thickness, 7, 6, filmGrid);
-                drawGrid(OPENING - thickness, MASK_EDGE, Y_FAR, Y_NEAR, maskHeight + thickness, 7, 6, filmGrid);
-                // The film follows both vertical walls and the planar floor, narrowing but not closing the channel.
-                quad(-OPENING + thickness, Y_FAR, 0, -OPENING + thickness, Y_NEAR, 0,
-                    -OPENING + thickness, Y_NEAR, maskHeight + thickness, -OPENING + thickness, Y_FAR, maskHeight + thickness,
-                    fill, edge, 1, 0.25, false);
-                quad(-OPENING + thickness, Y_FAR, wallLow, -OPENING + thickness, Y_NEAR, wallLow,
-                    -OPENING + thickness, Y_NEAR, 0, -OPENING + thickness, Y_FAR, 0,
-                    fill, edge, 1, 0.25, false);
-                quad(-OPENING + thickness, Y_FAR, floorZ, OPENING - thickness, Y_FAR, floorZ,
-                    OPENING - thickness, Y_NEAR, floorZ, -OPENING + thickness, Y_NEAR, floorZ,
-                    fill, edge, 1, 0.24, false);
-                drawWallGridX(-OPENING + thickness, wallLow, maskHeight + thickness, Y_FAR, Y_NEAR, 6, 5, filmGrid);
-                drawGrid(-OPENING + thickness, OPENING - thickness, Y_FAR, Y_NEAR, floorZ, 6, 6, filmGrid);
 
-                // Front section bands expose the film thickness at each interface; corner joins are illustrative.
-                quad(-MASK_EDGE, Y_NEAR, maskHeight, -OPENING, Y_NEAR, maskHeight,
-                    -OPENING, Y_NEAR, maskHeight + thickness, -MASK_EDGE, Y_NEAR, maskHeight + thickness,
-                    fill, edge, 1, 0.28, false);
-                quad(OPENING, Y_NEAR, maskHeight, MASK_EDGE, Y_NEAR, maskHeight,
-                    MASK_EDGE, Y_NEAR, maskHeight + thickness, OPENING, Y_NEAR, maskHeight + thickness,
-                    fill, edge, 1, 0.28, false);
-                quad(-OPENING, Y_NEAR, wallLow, -OPENING + thickness, Y_NEAR, wallLow,
-                    -OPENING + thickness, Y_NEAR, maskHeight + thickness, -OPENING, Y_NEAR, maskHeight + thickness,
-                    fill, edge, 1, 0.42, false);
-                quad(OPENING - thickness, Y_NEAR, wallLow, OPENING, Y_NEAR, wallLow,
-                    OPENING, Y_NEAR, maskHeight + thickness, OPENING - thickness, Y_NEAR, maskHeight + thickness,
-                    fill, edge, 1, 0.42, false);
-                quad(-OPENING, Y_NEAR, -DEPOSITION_CHANNEL_DEPTH,
-                    OPENING, Y_NEAR, -DEPOSITION_CHANNEL_DEPTH,
-                    OPENING, Y_NEAR, floorZ,
-                    -OPENING, Y_NEAR, floorZ,
-                    fill, edge, 1, 0.42, false);
-                ctx.strokeStyle = edge; ctx.lineWidth = 1.4;
-                ctx.beginPath(); move(-OPENING + thickness, Y_FAR, 0); line(-OPENING + thickness, Y_NEAR, 0);
-                move(OPENING - thickness, Y_FAR, 0); line(OPENING - thickness, Y_NEAR, 0);
-                move(-OPENING + thickness, Y_FAR, floorZ); line(OPENING - thickness, Y_FAR, floorZ);
-                ctx.stroke();
-            }
-
-            // The current surface cross-section (x, z) as line segments, matching what is drawn.
+            // The current surface cross-section (x, z) as line segments, for particle hits.
             function addSegment(x1, z1, x2, z2) {
                 if (profileCount >= MAX_PROFILE_SEGMENTS) return;
                 const i = profileCount++ * 4;
                 profile[i] = x1; profile[i + 1] = z1; profile[i + 2] = x2; profile[i + 3] = z2;
             }
-            function addMirrored(x1, z1, x2, z2) { addSegment(x1, z1, x2, z2); addSegment(-x1, z1, -x2, z2); }
-            function buildProfile(mode, depth, radius, thickness) {
+            function buildProfile() {
                 profileCount = 0;
-                if (mode === 'trench') {
-                    if (!replay) return;
-                    const n = replay.points;
-                    for (let i = 0; i + 2 < n; i += 2) addSegment(replayX[i], replayZ[i], replayX[i + 2], replayZ[i + 2]);
-                    addSegment(replayX[n - 3], replayZ[n - 3], replayX[n - 1], replayZ[n - 1]);
-                    return;
-                }
-                if (mode === 'conformal') {
-                    const top = maskHeight + thickness, wallX = OPENING - thickness, floorZ = -DEPOSITION_CHANNEL_DEPTH + thickness;
-                    addMirrored(-MASK_EDGE, top, -wallX, top);
-                    addMirrored(-wallX, top, -wallX, floorZ);
-                    addSegment(-wallX, floorZ, wallX, floorZ);
-                    return;
-                }
-                addMirrored(-MASK_EDGE, maskHeight, -OPENING, maskHeight);
-                addMirrored(-OPENING, maskHeight, -OPENING, 0);
-                if (mode === 'isotropic') {
-                    if (radius <= 0.01) { addSegment(-OPENING, 0, OPENING, 0); return; }
-                    addMirrored(-OPENING, 0, -OPENING - radius, 0); // mask underside exposed by the undercut
-                    for (let i = 0; i < WALL_SEGMENTS; i++) {
-                        const a0 = i * Math.PI / (2 * WALL_SEGMENTS), a1 = (i + 1) * Math.PI / (2 * WALL_SEGMENTS);
-                        addMirrored(-OPENING - radius * Math.sin(a0), -radius * Math.cos(a0), -OPENING - radius * Math.sin(a1), -radius * Math.cos(a1));
-                    }
-                    addSegment(-OPENING, -radius, OPENING, -radius);
-                    return;
-                }
-                if (depth > 0.001) addMirrored(-OPENING, 0, -OPENING, -depth);
-                addSegment(-OPENING, -depth, OPENING, -depth);
+                const n = replay.data.points;
+                for (let i = 0; i + 2 < n; i += 2) addSegment(replayX[i], replayZ[i], replayX[i + 2], replayZ[i + 2]);
+                addSegment(replayX[n - 3], replayZ[n - 3], replayX[n - 1], replayZ[n - 1]);
             }
             // Fraction t along (x0,z0)->(x1,z1) of the first surface crossing, or -1.
             function firstHit(x0, z0, x1, z1) {
@@ -1372,13 +1276,13 @@
             }
             function spawnParticle(i) {
                 // Ions are nearly vertical; neutrals and precursors arrive over a wide range of angles.
-                let angle;
-                if (processMode === 'anisotropic' || processMode === 'trench') angle = (Math.random() + Math.random() + Math.random() - 1.5) * 0.1;
-                else angle = (Math.random() * 2 - 1) * (processMode === 'isotropic' ? 0.95 : 0.75);
+                const beam = MODES[processMode].beam;
+                const angle = beam === 'ion' ? (Math.random() + Math.random() + Math.random() - 1.5) * 0.1
+                    : (Math.random() * 2 - 1) * (beam === 'neutral' ? 0.95 : 0.75);
                 const dx = Math.sin(angle), dz = -Math.cos(angle);
-                const aimX = processMode === 'trench' ? (Math.random() * 2 - 1) * X_EDGE * 0.95 : Math.random() < 0.55 ? (Math.random() * 2 - 1) * OPENING * 1.15 : (Math.random() * 2 - 1) * MASK_EDGE * 0.92;
+                const aimX = (Math.random() * 2 - 1) * X_EDGE * 0.95;
                 pDX[i] = dx; pDZ[i] = dz;
-                pX[i] = aimX + dx / dz * (SOURCE_Z - maskHeight);
+                pX[i] = aimX + dx / dz * (SOURCE_Z - replay.top);
                 pZ[i] = SOURCE_Z;
                 pY[i] = Y_FAR + 0.25 + Math.random() * (Y_NEAR - Y_FAR - 0.5);
                 pState[i] = 1; pTimer[i] = 0;
@@ -1395,7 +1299,7 @@
                         if (t >= 0) {
                             pX[i] += (nx - pX[i]) * t; pZ[i] += (nz - pZ[i]) * t;
                             pState[i] = 2; pTimer[i] = 0;
-                        } else if (Math.abs(nx) > X_EDGE || nz < bodyBottom) {
+                        } else if (Math.abs(nx) > X_EDGE || nz < replay.bottom) {
                             pState[i] = 0; pTimer[i] = Math.random() * 0.4;
                         } else { pX[i] = nx; pZ[i] = nz; }
                     } else {
@@ -1405,9 +1309,9 @@
                 }
             }
             function drawParticles(light) {
-                const color = processMode === 'anisotropic' || processMode === 'trench'
-                    ? (light ? '3, 105, 161' : '186, 230, 253')
-                    : processMode === 'isotropic' ? (light ? '15, 118, 110' : '153, 246, 228') : (light ? '109, 40, 217' : '221, 214, 254');
+                const beam = MODES[processMode].beam;
+                const color = beam === 'ion' ? (light ? '3, 105, 161' : '186, 230, 253')
+                    : beam === 'neutral' ? (light ? '15, 118, 110' : '153, 246, 228') : (light ? '109, 40, 217' : '221, 214, 254');
                 ctx.save();
                 ctx.lineCap = 'round';
                 for (let pass = 0; pass < 2; pass++) {
@@ -1435,56 +1339,81 @@
                 ctx.restore();
             }
 
-            function toWorldX(xNm) { return (xNm - (replay.domain_nm.x[0] + replay.domain_nm.x[1]) / 2) / REPLAY_NM_PER_UNIT; }
-            function toWorldZ(zNm) { return (zNm - replay.mask_interface_z_nm) / REPLAY_NM_PER_UNIT; }
-            function loadReplay() {
-                if (replay || replayLoading) return;
-                replayLoading = true;
-                fetch(REPLAY_URL).then((response) => {
-                    if (!response.ok) throw new Error('replay ' + response.status);
-                    return response.json();
-                }).then((data) => {
-                    if (data.kind !== 'trench-etch-frames' || !data.frames || data.frames.length < 2) throw new Error('replay format');
-                    const n = data.points;
-                    data.frames.forEach((frame) => { frame.xz = Float32Array.from(frame.xz); });
-                    replay = data;
+            function prepare(data) {
+                if (data.kind !== 'profile-frames' || !data.frames || data.frames.length < 2) throw new Error('replay format');
+                const n = data.points, centre = (data.domain_nm.x[0] + data.domain_nm.x[1]) / 2, base = data.mask_interface_z_nm;
+                const toX = (x) => (x - centre) / NM_PER_UNIT, toZ = (z) => (z - base) / NM_PER_UNIT;
+                data.frames.forEach((frame) => { frame.xz = Float32Array.from(frame.xz); });
+                const first = data.frames[0].xz, last = data.frames[data.frames.length - 1].xz;
+                let deepest = Infinity, highest = -Infinity;
+                for (let i = 1; i < first.length; i += 2) {
+                    deepest = Math.min(deepest, first[i], last[i]);
+                    highest = Math.max(highest, first[i], last[i]);
+                }
+                const set = {
+                    data, maskTop: data.mask_top_z_nm === null ? null : toZ(data.mask_top_z_nm),
+                    top: toZ(highest), bottom: toZ(deepest - 12),
+                    baseX: new Float32Array(n), baseZ: new Float32Array(n), ghost: [],
+                };
+                for (let i = 0; i < n; i++) { set.baseX[i] = toX(first[2 * i]); set.baseZ[i] = toZ(first[2 * i + 1]); }
+                // Dashed reference for the original mask top, where the first frame has mask.
+                if (set.maskTop !== null) {
+                    for (let i = 0; i < n - 1; i++) {
+                        if (first[2 * i + 1] >= data.mask_top_z_nm - 0.5 && first[2 * i + 3] >= data.mask_top_z_nm - 0.5) {
+                            set.ghost.push(set.baseX[i], set.baseX[i + 1]);
+                        }
+                    }
+                }
+                return set;
+            }
+            function useDataset(mode) {
+                const set = datasets[mode];
+                replay = set && typeof set === 'object' ? set : null;
+                if (!replay) return;
+                const n = replay.data.points;
+                if (!replayX || replayX.length !== n) {
                     replayX = new Float32Array(n); replayZ = new Float32Array(n);
                     replayKeys = new Float32Array(n - 1); replayCorner = new Uint8Array(n);
                     replayOrder = Array.from({ length: n - 1 }, (_, i) => i);
-                    replayMaskTop = toWorldZ(data.mask_top_z_nm);
-                    let deepest = Infinity;
-                    const last = data.frames[data.frames.length - 1].xz;
-                    for (let i = 1; i < last.length; i += 2) deepest = Math.min(deepest, last[i]);
-                    bodyBottom = toWorldZ(deepest - 12);
-                    // Dashed reference for the original mask top, where the first frame has mask.
-                    const first = data.frames[0].xz;
-                    replayGhost = [];
-                    for (let i = 0; i < n - 1; i++) {
-                        if (first[2 * i + 1] >= data.mask_top_z_nm - 0.5 && first[2 * i + 3] >= data.mask_top_z_nm - 0.5) {
-                            replayGhost.push(toWorldX(first[2 * i]), toWorldX(first[2 * i + 2]));
-                        }
-                    }
-                    replayLoading = false;
-                    if (processMode === 'trench') { cycleStart = elapsed; resetParticles(); draw(); }
+                }
+            }
+            function loadDataset(mode) {
+                if (datasets[mode]) return;
+                datasets[mode] = 'loading';
+                fetch(MODES[mode].url).then((response) => {
+                    if (!response.ok) throw new Error('replay ' + response.status);
+                    return response.json();
+                }).then((data) => {
+                    datasets[mode] = prepare(data);
+                    if (processMode === mode) { useDataset(mode); cycleStart = elapsed; resetParticles(); draw(); }
                 }).catch(() => {
-                    replayLoading = false;
-                    const option = modeSelect && modeSelect.querySelector('option[value="trench"]');
+                    datasets[mode] = 'failed';
+                    const option = modeSelect && modeSelect.querySelector('option[value="' + mode + '"]');
                     if (option) option.disabled = true;
-                    if (processMode === 'trench') { if (modeSelect) modeSelect.value = 'anisotropic'; setMode('anisotropic'); }
+                    if (processMode !== mode) return;
+                    const next = Object.keys(MODES).find((key) => datasets[key] !== 'failed');
+                    if (next) { if (modeSelect) modeSelect.value = next; setMode(next); }
+                    else {
+                        // Nothing loads: hide the canvas and keep the trench labels that match the values in the HTML.
+                        processMode = 'trench';
+                        if (modeSelect) modeSelect.value = 'trench';
+                        updateText();
+                        figure.classList.add('is-unavailable');
+                    }
                 });
             }
-            // Interpolate the stored contours at a normalized process time.
+            // Interpolate the stored contours and values at a normalized process time.
             function sampleReplay(progress) {
-                const frames = replay.frames, n = replay.points;
-                const t = progress * replay.duration_s;
+                const data = replay.data, frames = data.frames, n = data.points;
+                const t = progress * data.duration_s;
                 let k = 0;
                 while (k < frames.length - 2 && frames[k + 1].t <= t) k++;
                 const a = frames[k], b = frames[k + 1];
                 const u = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)));
-                const centre = (replay.domain_nm.x[0] + replay.domain_nm.x[1]) / 2, base = replay.mask_interface_z_nm;
+                const centre = (data.domain_nm.x[0] + data.domain_nm.x[1]) / 2, base = data.mask_interface_z_nm;
                 for (let i = 0; i < n; i++) {
-                    replayX[i] = (a.xz[2 * i] + (b.xz[2 * i] - a.xz[2 * i]) * u - centre) / REPLAY_NM_PER_UNIT;
-                    replayZ[i] = (a.xz[2 * i + 1] + (b.xz[2 * i + 1] - a.xz[2 * i + 1]) * u - base) / REPLAY_NM_PER_UNIT;
+                    replayX[i] = (a.xz[2 * i] + (b.xz[2 * i] - a.xz[2 * i]) * u - centre) / NM_PER_UNIT;
+                    replayZ[i] = (a.xz[2 * i + 1] + (b.xz[2 * i + 1] - a.xz[2 * i + 1]) * u - base) / NM_PER_UNIT;
                 }
                 for (let i = 1; i < n - 1; i++) {
                     const a0 = Math.atan2(replayZ[i] - replayZ[i - 1], replayX[i] - replayX[i - 1]);
@@ -1492,17 +1421,17 @@
                     let turn = Math.abs(a1 - a0); if (turn > Math.PI) turn = 2 * Math.PI - turn;
                     replayCorner[i] = turn > 0.45 ? 1 : 0;
                 }
-                replayTime = t;
-                replayLoss = a.mask_loss_nm + (b.mask_loss_nm - a.mask_loss_nm) * u;
-                replayDepth0 = a.depth_nm[0] + (b.depth_nm[0] - a.depth_nm[0]) * u;
-                replayDepth1 = a.depth_nm[1] + (b.depth_nm[1] - a.depth_nm[1]) * u;
+                replayMetrics.length = a.m.length;
+                for (let i = 0; i < a.m.length; i++) replayMetrics[i] = a.m[i] + (b.m[i] - a.m[i]) * u;
             }
             function drawReplay(light, ink, edge) {
-                const n = replay.points;
+                const n = replay.data.points, film = replay.data.film, hasMask = replay.maskTop !== null;
                 const vx = viewSin * pitchCos, vz = pitchSin;
                 const wallFill = light ? '#9bc4d6' : '#10405b', floorFill = light ? '#acd2e3' : '#12516e';
                 const maskTop = light ? '#9bacb7' : '#8ea3b2', maskSide = light ? '#758b99' : '#586f80';
+                const filmTop = light ? '#c4b5fd' : '#a78bfa', filmSide = light ? '#a78bfa' : '#7c5cd6';
                 const maskInk = light ? 'rgba(71, 85, 105, .45)' : 'rgba(220, 242, 252, .34)';
+                const filmInk = light ? 'rgba(109, 40, 217, .30)' : 'rgba(221, 214, 254, .30)';
                 for (let i = 0; i < n - 1; i++) {
                     replayKeys[i] = (replayX[i] + replayX[i + 1]) * 0.5 * vx + (replayZ[i] + replayZ[i + 1]) * 0.5 * vz;
                 }
@@ -1513,40 +1442,60 @@
                     const length = Math.hypot(x1 - x0, z1 - z0) || 1;
                     const nx = -(z1 - z0) / length, nz = (x1 - x0) / length;
                     if (nx * vx + nz * vz < 0) continue; // faces away from the camera
-                    const mask = (z0 + z1) * 0.5 > 0.02;
+                    const mask = hasMask && (z0 + z1) * 0.5 > 0.02;
                     const flat = Math.abs(nz) > 0.7;
-                    quad(x0, Y_FAR, z0, x0, Y_NEAR, z0, x1, Y_NEAR, z1, x1, Y_FAR, z1,
-                        mask ? (flat ? maskTop : maskSide) : (flat ? floorFill : wallFill), null, 1, mask ? 0.12 : 0.08);
+                    const fill = film ? (flat ? filmTop : filmSide) : mask ? (flat ? maskTop : maskSide) : (flat ? floorFill : wallFill);
+                    quad(x0, Y_FAR, z0, x0, Y_NEAR, z0, x1, Y_NEAR, z1, x1, Y_FAR, z1, fill, null, 1, film ? 0.16 : mask ? 0.12 : 0.08);
                     ctx.beginPath();
                     for (let j = 0; j <= 5; j++) {
                         const y = Y_FAR + (Y_NEAR - Y_FAR) * j / 5;
                         move(x0, y, z0); line(x1, y, z1);
                     }
                     if (i % 7 === 0 || replayCorner[i]) { move(x0, Y_FAR, z0); line(x0, Y_NEAR, z0); }
-                    ctx.strokeStyle = mask ? maskInk : ink; ctx.lineWidth = 0.8; ctx.stroke();
+                    ctx.strokeStyle = film ? filmInk : mask ? maskInk : ink; ctx.lineWidth = 0.8; ctx.stroke();
                 }
-                // Camera-facing exterior and the front cross-section with the mask band.
-                quad(X_EDGE, Y_FAR, bodyBottom, X_EDGE, Y_FAR, replayZ[n - 1], X_EDGE, Y_NEAR, replayZ[n - 1], X_EDGE, Y_NEAR, bodyBottom,
+                // Camera-facing exterior and the front cross-section; a deposited film sits on the starting surface.
+                const bodyX = film ? replay.baseX : replayX, bodyZ = film ? replay.baseZ : replayZ;
+                quad(X_EDGE, Y_FAR, replay.bottom, X_EDGE, Y_FAR, bodyZ[n - 1], X_EDGE, Y_NEAR, bodyZ[n - 1], X_EDGE, Y_NEAR, replay.bottom,
                     light ? '#a6c6d5' : '#0d3047', ink, 1, 0.055);
+                if (film) {
+                    quad(X_EDGE, Y_FAR, bodyZ[n - 1], X_EDGE, Y_FAR, replayZ[n - 1], X_EDGE, Y_NEAR, replayZ[n - 1], X_EDGE, Y_NEAR, bodyZ[n - 1],
+                        filmSide, filmInk, 1, 0.2);
+                }
                 ctx.beginPath();
-                move(-X_EDGE, Y_NEAR, bodyBottom); line(-X_EDGE, Y_NEAR, replayZ[0]);
-                for (let i = 0; i < n; i++) line(replayX[i], Y_NEAR, replayZ[i]);
-                line(X_EDGE, Y_NEAR, replayZ[n - 1]); line(X_EDGE, Y_NEAR, bodyBottom); ctx.closePath();
+                move(-X_EDGE, Y_NEAR, replay.bottom); line(-X_EDGE, Y_NEAR, bodyZ[0]);
+                for (let i = 0; i < n; i++) line(bodyX[i], Y_NEAR, bodyZ[i]);
+                line(X_EDGE, Y_NEAR, bodyZ[n - 1]); line(X_EDGE, Y_NEAR, replay.bottom); ctx.closePath();
                 fillFace(light ? '#b5d3e1' : '#0c2b40', 0.055);
-                ctx.save();
-                ctx.clip();
-                ctx.beginPath();
-                move(-X_EDGE, Y_NEAR, 0); line(X_EDGE, Y_NEAR, 0); line(X_EDGE, Y_NEAR, replayMaskTop + 0.2); line(-X_EDGE, Y_NEAR, replayMaskTop + 0.2); ctx.closePath();
-                ctx.globalAlpha = light ? 0.3 : 0.22; ctx.fillStyle = maskSide; ctx.fill();
-                ctx.globalAlpha = 1;
-                ctx.beginPath(); move(-X_EDGE, Y_NEAR, 0); line(X_EDGE, Y_NEAR, 0);
-                ctx.strokeStyle = maskInk; ctx.lineWidth = 1; ctx.stroke();
-                ctx.restore();
+                if (hasMask) {
+                    ctx.save();
+                    ctx.clip();
+                    ctx.beginPath();
+                    move(-X_EDGE, Y_NEAR, 0); line(X_EDGE, Y_NEAR, 0); line(X_EDGE, Y_NEAR, replay.maskTop + 0.2); line(-X_EDGE, Y_NEAR, replay.maskTop + 0.2); ctx.closePath();
+                    ctx.globalAlpha = light ? 0.3 : 0.22; ctx.fillStyle = maskSide; ctx.fill();
+                    ctx.globalAlpha = 1;
+                    ctx.beginPath(); move(-X_EDGE, Y_NEAR, 0); line(X_EDGE, Y_NEAR, 0);
+                    ctx.strokeStyle = maskInk; ctx.lineWidth = 1; ctx.stroke();
+                    ctx.restore();
+                }
+                if (film) {
+                    ctx.beginPath();
+                    move(replayX[0], Y_NEAR, replayZ[0]);
+                    for (let i = 1; i < n; i++) line(replayX[i], Y_NEAR, replayZ[i]);
+                    for (let i = n - 1; i >= 0; i--) line(bodyX[i], Y_NEAR, bodyZ[i]);
+                    ctx.closePath();
+                    fillFace(filmTop, light ? 0.55 : 0.42);
+                    ctx.beginPath();
+                    move(bodyX[0], Y_NEAR, bodyZ[0]);
+                    for (let i = 1; i < n; i++) line(bodyX[i], Y_NEAR, bodyZ[i]);
+                    ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.stroke();
+                }
                 ctx.beginPath();
                 move(replayX[0], Y_NEAR, replayZ[0]);
                 for (let i = 1; i < n; i++) line(replayX[i], Y_NEAR, replayZ[i]);
-                ctx.strokeStyle = edge; ctx.lineWidth = 1.3; ctx.stroke();
-                drawGhostMask(replayGhost, replayMaskTop, light);
+                ctx.strokeStyle = film ? (light ? 'rgba(109, 40, 217, .66)' : 'rgba(221, 214, 254, .72)') : edge;
+                ctx.lineWidth = 1.3; ctx.stroke();
+                drawGhostMask(replay.ghost, replay.maskTop, light);
             }
             // Dashed outline of the original mask top, so mask loss reads against it.
             function drawGhostMask(segments, z, light) {
@@ -1560,29 +1509,29 @@
                 ctx.stroke();
                 ctx.restore();
             }
-            const illustrativeGhost = [-MASK_EDGE, -OPENING, OPENING, MASK_EDGE];
-            function captionFor(mode) {
-                if (mode === 'trench') {
-                    return 'Illustrative · trench etch with mask loss';
-                }
-                if (mode === 'conformal') return 'Illustrative · conformal deposition';
-                return mode === 'isotropic' ? 'Illustrative · isotropic etch' : 'Illustrative · anisotropic etch';
+            function setText(element, text) { if (element && element.textContent !== text) element.textContent = text; }
+            function updateText() {
+                const mode = MODES[processMode];
+                setText(modeCaption, 'Illustrative · ' + mode.caption);
+                setText(lead, mode.lead);
+                setText(blurb, mode.text);
+                tiles.forEach((tile, i) => setText(tile.label, mode.metrics[i] ? mode.metrics[i][0] : ''));
             }
-            function setText(element, text) { if (element.textContent !== text) element.textContent = text; }
             function updateMetrics() {
-                const replaying = processMode === 'trench' && replay;
-                if (figure.classList.contains('is-illustrative') === replaying) figure.classList.toggle('is-illustrative', !replaying);
-                if (!metrics || !replaying) return;
-                setText(metrics.narrow, replayDepth0.toFixed(0) + ' nm');
-                setText(metrics.wide, replayDepth1.toFixed(0) + ' nm');
-                setText(metrics.mask, replayLoss.toFixed(1) + ' nm');
+                const ready = !!replay;
+                if (figure.classList.contains('is-illustrative') === ready) figure.classList.toggle('is-illustrative', !ready);
+                if (!ready) return;
+                const specs = MODES[processMode].metrics;
+                tiles.forEach((tile, i) => {
+                    if (specs[i] && i < replayMetrics.length) setText(tile.value, replayMetrics[i].toFixed(specs[i][1]) + specs[i][2]);
+                });
             }
             function setMode(mode) {
                 processMode = mode;
                 cycleStart = elapsed;
-                if (mode === 'trench') loadReplay();
-                else bodyBottom = -BODY_DEPTH;
-                captionKey = '';
+                loadDataset(mode);
+                useDataset(mode);
+                updateText();
                 resetParticles();
                 draw();
             }
@@ -1601,13 +1550,12 @@
 
             function draw(dt) {
                 if (!width || !height) return;
+                ctx.clearRect(0, 0, width, height);
+                updateMetrics();
+                if (!replay) return;
                 const yaw = 0.32 + Math.sin(elapsed * 0.16) * 0.025;
                 const pitch = 0.38;
-                const conformal = processMode === 'conformal';
-                const isotropic = processMode === 'isotropic';
-                const replaying = processMode === 'trench' && replay;
-                const still = reducedMotion.matches;
-                const cycle = still ? ETCH_SECONDS : Math.max(0, elapsed - cycleStart) % PERIOD;
+                const cycle = reducedMotion.matches ? ETCH_SECONDS : Math.max(0, elapsed - cycleStart) % PERIOD;
                 let progress = Math.min(1.0, cycle / ETCH_SECONDS);
                 let alpha = 1;
                 if (cycle >= ETCH_SECONDS + HOLD_SECONDS) {
@@ -1615,9 +1563,6 @@
                     if (transition < FADE_SECONDS) alpha = 1 - transition / FADE_SECONDS;
                     else { progress = 0; alpha = (transition - FADE_SECONDS) / FADE_SECONDS; }
                 }
-                // The mask erodes slowly at a constant rate during etching (finite selectivity).
-                maskHeight = conformal ? MASK_HEIGHT_INITIAL : MASK_HEIGHT_INITIAL * (1 - MASK_LOSS_FRACTION * progress);
-                const topZ = replaying ? replayMaskTop : MASK_HEIGHT_INITIAL + (conformal ? MAX_FILM_THICKNESS : 0);
                 viewCos = Math.cos(yaw); viewSin = Math.sin(yaw);
                 pitchSin = Math.sin(pitch); pitchCos = Math.cos(pitch);
                 let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -1626,7 +1571,7 @@
                     for (let iy = 0; iy <= 1; iy++) {
                         const y = iy ? Y_NEAR : Y_FAR;
                         for (let iz = 0; iz <= 1; iz++) {
-                            const z = iz ? topZ : bodyBottom;
+                            const z = iz ? replay.top : replay.bottom;
                             const px = x * viewCos - y * viewSin;
                             const py = (x * viewSin + y * viewCos) * pitchSin - z * pitchCos;
                             minX = Math.min(minX, px); maxX = Math.max(maxX, px);
@@ -1640,94 +1585,13 @@
                 const light = theme === 'light';
                 const ink = light ? 'rgba(3, 105, 161, .30)' : 'rgba(125, 211, 252, .28)';
                 const edge = light ? 'rgba(3, 105, 161, .62)' : 'rgba(125, 211, 252, .58)';
-                const fine = light ? 'rgba(3, 105, 161, .20)' : 'rgba(125, 211, 252, .20)';
-                const floorFill = light ? '#acd2e3' : '#12516e';
-                const maskTop = light ? '#9bacb7' : '#8ea3b2';
-                const maskSide = light ? '#758b99' : '#586f80';
-                const filmFill = light ? '#c4b5fd' : '#a78bfa';
-                const filmEdge = light ? 'rgba(109,40,217,.66)' : 'rgba(221,214,254,.72)';
-                // Etch fronts slow as the feature deepens (fewer ions and radicals reach the bottom);
-                // deposition grows at a steady rate. Both stay monotonic within a cycle.
-                const etchFront = 1 - Math.pow(1 - progress, 1.8);
-                const radius = isotropic ? 1 - Math.pow(1 - progress, 1.4) : 0;
-                const filmThickness = conformal ? MAX_FILM_THICKNESS * progress : 0;
-                const depth = conformal ? DEPOSITION_CHANNEL_DEPTH : etchFront;
-                if (replaying) sampleReplay(progress);
-                const caption = captionFor(processMode);
-                if (caption !== captionKey) { captionKey = caption; modeCaption.textContent = caption; }
+                sampleReplay(progress);
                 updateMetrics();
-                buildProfile(processMode, depth, radius, filmThickness);
+                buildProfile();
                 if (cycle >= ETCH_SECONDS + HOLD_SECONDS + FADE_SECONDS) resetParticles();
                 else if (dt) updateParticles(Math.min(dt, 0.05), cycle < ETCH_SECONDS, compactViewport.matches ? 12 : MAX_PARTICLES);
-                ctx.clearRect(0, 0, width, height);
                 canvas.style.setProperty('--etch-opacity', String(Math.max(0, Math.min(1, alpha))));
-                if (replaying) { drawReplay(light, ink, edge); drawParticles(light); return; }
-
-                // Far shoulder masks and exposed trench floor are the first visible top faces.
-                quad(-MASK_EDGE, Y_FAR, maskHeight, -OPENING, Y_FAR, maskHeight, -OPENING, Y_NEAR, maskHeight, -MASK_EDGE, Y_NEAR, maskHeight, maskTop, ink, 1, 0.11);
-                quad(-OPENING, Y_FAR, -depth, OPENING, Y_FAR, -depth, OPENING, Y_NEAR, -depth, -OPENING, Y_NEAR, -depth, floorFill, ink, 1, 0.08);
-                drawGrid(-OPENING, OPENING, Y_FAR, Y_NEAR, -depth, 8, 6, fine);
-                drawGrid(-MASK_EDGE, -OPENING, Y_FAR, Y_NEAR, maskHeight, 7, 6, light ? 'rgba(255,255,255,.35)' : 'rgba(220,242,252,.26)');
-
-                // The exposed left wall faces the camera; isotropic etching rounds the corner under the fixed mask.
-                if (isotropic) drawCurvedEtchWall(radius, light ? '#9bc4d6' : '#10405b', edge);
-                else quad(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, -OPENING, Y_NEAR, -depth, -OPENING, Y_FAR, -depth,
-                    light ? '#9bc4d6' : '#10405b', edge, 1.15, 0.08);
-
-                // Camera-facing mask lips and the visible outer +X edge.
-                quad(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, -OPENING, Y_NEAR, maskHeight, -OPENING, Y_FAR, maskHeight, maskSide, ink, 1, 0.12);
-                quad(-OPENING, Y_NEAR, 0, -MASK_EDGE, Y_NEAR, 0, -MASK_EDGE, Y_NEAR, maskHeight, -OPENING, Y_NEAR, maskHeight, maskSide, ink, 1, 0.12);
-                quad(OPENING, Y_FAR, maskHeight, MASK_EDGE, Y_FAR, maskHeight, MASK_EDGE, Y_NEAR, maskHeight, OPENING, Y_NEAR, maskHeight, maskTop, ink, 1, 0.11);
-                drawGrid(OPENING, MASK_EDGE, Y_FAR, Y_NEAR, maskHeight, 7, 6, light ? 'rgba(255,255,255,.35)' : 'rgba(220,242,252,.26)');
-                quad(MASK_EDGE, Y_FAR, 0, MASK_EDGE, Y_NEAR, 0, MASK_EDGE, Y_NEAR, maskHeight, MASK_EDGE, Y_FAR, maskHeight, maskSide, ink, 1, 0.12);
-                quad(MASK_EDGE, Y_NEAR, 0, OPENING, Y_NEAR, 0, OPENING, Y_NEAR, maskHeight, MASK_EDGE, Y_NEAR, maskHeight, maskSide, ink, 1, 0.12);
-
-                // Right exterior is camera-facing; the front cross-section is painted last to seal seams.
-                quad(X_EDGE, Y_FAR, -BODY_DEPTH, X_EDGE, Y_FAR, 0, X_EDGE, Y_NEAR, 0, X_EDGE, Y_NEAR, -BODY_DEPTH,
-                    light ? '#a6c6d5' : '#0d3047', ink, 1, 0.055);
-                ctx.beginPath();
-                move(-X_EDGE, Y_NEAR, -BODY_DEPTH); line(X_EDGE, Y_NEAR, -BODY_DEPTH);
-                line(X_EDGE, Y_NEAR, 0);
-                if (isotropic) {
-                    line(OPENING + radius, Y_NEAR, 0);
-                    for (let i = 1; i <= WALL_SEGMENTS; i++) {
-                        const angle = Math.PI / 2 - i * Math.PI / (2 * WALL_SEGMENTS);
-                        line(OPENING + radius * Math.sin(angle), Y_NEAR, -radius * Math.cos(angle));
-                    }
-                    line(-OPENING, Y_NEAR, -radius);
-                    for (let i = 1; i <= WALL_SEGMENTS; i++) {
-                        const angle = i * Math.PI / (2 * WALL_SEGMENTS);
-                        line(-OPENING - radius * Math.sin(angle), Y_NEAR, -radius * Math.cos(angle));
-                    }
-                    line(-X_EDGE, Y_NEAR, 0);
-                } else {
-                    line(OPENING, Y_NEAR, 0); line(OPENING, Y_NEAR, -depth);
-                    line(-OPENING, Y_NEAR, -depth); line(-OPENING, Y_NEAR, 0); line(-X_EDGE, Y_NEAR, 0);
-                }
-                ctx.closePath();
-                fillFace(light ? '#b5d3e1' : '#0c2b40', 0.055);
-                ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.stroke();
-                if (conformal) drawConformalFilm(filmThickness, filmFill, filmEdge, ink, light);
-                else {
-                    line3(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, edge, 1.3);
-                    line3(OPENING, Y_FAR, 0, OPENING, Y_NEAR, 0, edge, 1.0);
-                    line3(-OPENING, Y_NEAR, -depth, OPENING, Y_NEAR, -depth, edge, 1.1);
-                    if (isotropic && !light && radius > 0.01) {
-                        // Highlight only the camera-facing undercut, not the surrounding mesh.
-                        ctx.beginPath();
-                        for (let side = -1; side <= 1; side += 2) {
-                            move(side * OPENING, Y_NEAR, -radius);
-                            for (let i = 1; i <= WALL_SEGMENTS; i++) {
-                                const angle = i * Math.PI / (2 * WALL_SEGMENTS);
-                                line(side * (OPENING + radius * Math.sin(angle)), Y_NEAR, -radius * Math.cos(angle));
-                            }
-                        }
-                        ctx.strokeStyle = 'rgba(186, 230, 253, .82)';
-                        ctx.lineWidth = 1.5;
-                        ctx.stroke();
-                    }
-                }
-                if (!conformal) drawGhostMask(illustrativeGhost, MASK_HEIGHT_INITIAL, light);
+                drawReplay(light, ink, edge);
                 drawParticles(light);
             }
 
@@ -1791,19 +1655,12 @@
             if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage);
             else window.addEventListener('resize', resize, { passive: true });
             resetParticles();
-            if (processMode === 'trench') loadReplay();
+            setMode(processMode);
             resize();
             figure.classList.add('has-canvas');
             updateRunning();
         }
-        const showcaseFigure = document.querySelector('#process-showcase');
-        initProcessFigure(showcaseFigure, {
-            metrics: showcaseFigure && {
-                narrow: showcaseFigure.querySelector('[data-metric="narrow"]'),
-                wide: showcaseFigure.querySelector('[data-metric="wide"]'),
-                mask: showcaseFigure.querySelector('[data-metric="mask"]'),
-            },
-        });
+        initProcessFigure(document.querySelector('#process-showcase'));
     </script>
 </body>
 </html>
