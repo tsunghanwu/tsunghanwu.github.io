@@ -330,47 +330,67 @@
         .glass-card:hover { transform: none; box-shadow: 0 8px 24px rgba(0,0,0,.12); border-color: rgba(56,189,248,.25); }
         #home { position: relative; isolation: isolate; overflow: hidden; }
         .hero-layout { position: relative; z-index: 2; }
-        .process-hero { position: absolute; inset: 0; z-index: 1; margin: 0; pointer-events: none; }
-        .process-hero-stage {
-            position: absolute; left: 0; bottom: 0; width: 100%; aspect-ratio: 960 / 340; overflow: hidden;
-            pointer-events: none;
-            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 82%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 31%, rgba(0,0,0,.05) 37%, rgba(0,0,0,.15) 44%, rgba(0,0,0,.58) 50%, #000 54%, rgba(0,0,0,.5) 61%, rgba(0,0,0,.08) 69%, transparent 78%, transparent 100%);
-            -webkit-mask-composite: source-in;
-            mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 82%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 31%, rgba(0,0,0,.05) 37%, rgba(0,0,0,.15) 44%, rgba(0,0,0,.58) 50%, #000 54%, rgba(0,0,0,.5) 61%, rgba(0,0,0,.08) 69%, transparent 78%, transparent 100%);
-            mask-composite: intersect;
         }
-        .process-hero-stage canvas, .process-hero-stage svg { display: block; width: 100%; height: 100%; pointer-events: none; }
-        .process-hero-stage canvas { position: absolute; inset: 0; opacity: 0; }
-        .process-hero-stage canvas.is-ready { opacity: var(--etch-opacity, 1); }
-        .process-hero-stage svg.is-hidden { opacity: 0; }
-        .process-figure-fallback {
-            --feature-mask-top: #8ea3b2; --feature-floor: #12516e; --feature-wall: #10405b;
-            --feature-mask-side: #586f80; --feature-body-side: #0d3047; --feature-front: #0c2b40;
-            --feature-line: rgba(125,211,252,.28); --feature-trench-edge: rgba(125,211,252,.58); --feature-grid: rgba(125,211,252,.20); --feature-mask-grid: rgba(220,242,252,.26);
-        }
-        [data-theme="light"] .process-figure-fallback {
-            --feature-mask-top: #9bacb7; --feature-floor: #acd2e3; --feature-wall: #9bc4d6;
-            --feature-mask-side: #758b99; --feature-body-side: #a6c6d5; --feature-front: #b5d3e1;
-            --feature-line: rgba(3,105,161,.30); --feature-trench-edge: rgba(3,105,161,.62); --feature-grid: rgba(3,105,161,.20); --feature-mask-grid: rgba(255,255,255,.35);
-        }
-        .process-hero-caption { position: absolute; left: clamp(1.5rem, 7vw, 6rem); bottom: .75rem; color: var(--text-muted); font: 500 .62rem/1.4 'Roboto Mono', monospace; letter-spacing: .09em; text-transform: uppercase; }
-        .process-hero-controls { position: absolute; right: clamp(1.5rem, 7vw, 6rem); bottom: .35rem; z-index: 3; display: flex; align-items: center; gap: .5rem; pointer-events: auto; }
         .process-motion-toggle, .process-mode-select { display: none; padding: .4rem .65rem; border: 1px solid rgba(148,163,184,.35); border-radius: .5rem; color: var(--text-muted); font-size: .7rem; background: rgba(2,6,23,.28); transition: color var(--transition-fast), border-color var(--transition-fast); }
-        .process-hero.is-animated .process-motion-toggle, .process-hero.is-animated .process-mode-select { display: inline-flex; }
         .process-motion-toggle[hidden], .process-mode-select[hidden] { display: none !important; }
-        .process-mode-caption-live { display: none; }
-        .process-hero.is-animated .process-mode-caption-static { display: none; }
-        .process-hero.is-animated .process-mode-caption-live { display: inline; }
         .process-motion-toggle:hover { color: var(--text-light); border-color: var(--primary); }
         .process-motion-toggle:focus-visible, .process-mode-select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
         [data-theme="light"] .process-motion-toggle, [data-theme="light"] .process-mode-select { border-color: rgba(100,116,139,.45); color: #0369a1; background: rgba(248,250,252,.72); }
-        [data-theme="light"] .process-hero-caption { color: #475569; }
-        @media (prefers-reduced-motion: reduce), (max-width: 767px) {
-            #process-figure .process-hero-stage canvas { opacity: 0 !important; visibility: hidden !important; }
-            #process-figure .process-hero-stage svg { opacity: 1 !important; visibility: visible !important; }
-            #process-figure .process-motion-toggle, #process-figure .process-mode-select { display: none !important; }
-            #process-figure .process-mode-caption-static { display: inline !important; }
-            #process-figure .process-mode-caption-live { display: none !important; }
+        /* Hero backdrop: a faint die grid with a soft light that slowly sweeps across it. */
+        #home::before, #home::after { content: ''; position: absolute; z-index: 0; pointer-events: none; }
+        #home::before {
+            inset: 0;
+            background-image: linear-gradient(var(--hero-grid) 1px, transparent 1px), linear-gradient(90deg, var(--hero-grid) 1px, transparent 1px);
+            background-size: 48px 48px; background-position: center top;
+            -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 15%, transparent 72%);
+            mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 15%, transparent 72%);
+        }
+        #home::after {
+            top: -15%; bottom: -15%; left: 0; width: 45%;
+            background: radial-gradient(ellipse at center, var(--hero-glow), transparent 65%);
+            animation: hero-sweep 24s ease-in-out infinite alternate;
+            will-change: transform;
+            /* Fade out before the hero's bottom edge so the glow is never visibly clipped. */
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 55%, transparent 84%);
+            mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 55%, transparent 84%);
+        }
+        #home { --hero-grid: rgba(125,211,252,.07); --hero-glow: rgba(56,189,248,.11); }
+        [data-theme="light"] #home { --hero-grid: rgba(3,105,161,.07); --hero-glow: rgba(14,165,233,.12); }
+        @keyframes hero-sweep { from { transform: translateX(-35%); } to { transform: translateX(160%); } }
+        @media (prefers-reduced-motion: reduce) { #home::after { animation: none; transform: translateX(60%); } }
+        @media (max-width: 767px) { #home::before { background-size: 36px 36px; } #home::after { width: 90%; } }
+        /* Process visualization: the two-trench etch at full size with live values. */
+        .sim-showcase { margin: 0; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid rgba(56,189,248,.15); }
+        /* No backdrop blur here: re-blurring behind a live canvas every frame halves the frame rate. */
+        .glass-card.sim-showcase { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(15,23,42,.88); }
+        [data-theme="light"] .glass-card.sim-showcase { background: rgba(255,255,255,.92); }
+        .sim-intro { max-width: 46rem; margin-bottom: 1.5rem; color: #94a3b8; line-height: 1.7; }
+        .sim-intro .sim-lead { color: #e2e8f0; font-size: 1.15rem; font-weight: 600; margin-bottom: .5rem; }
+        .sim-stage { position: relative; width: 100%; aspect-ratio: 16 / 7; border-radius: 1rem; overflow: hidden; background: radial-gradient(ellipse at 50% 35%, rgba(14,165,233,.08), transparent 70%); }
+        .sim-stage canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; }
+        .sim-stage canvas.is-ready { opacity: var(--etch-opacity, 1); }
+        .sim-noscript { display: none; }
+        .no-js .sim-noscript { display: flex; position: absolute; inset: 0; align-items: center; justify-content: center; padding: 1rem; text-align: center; color: #94a3b8; font-size: .9rem; }
+        .sim-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; margin-top: 1rem; }
+        .sim-caption { color: var(--text-muted); font: 500 .68rem/1.5 'Roboto Mono', monospace; letter-spacing: .08em; text-transform: uppercase; }
+        .sim-controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+        #process-showcase .process-mode-select { display: inline-flex; }
+        #process-showcase.is-animated .process-motion-toggle { display: inline-flex; }
+        .sim-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.5rem 0 0; transition: opacity var(--transition-fast); }
+        .sim-metrics > div { padding: 1rem 1.25rem; border-left: 2px solid var(--primary); border-radius: 0 .75rem .75rem 0; background: rgba(14,165,233,.06); }
+        .sim-metrics dt { color: #94a3b8; font-size: .8rem; }
+        .sim-metrics dd { margin: .25rem 0 0; color: var(--accent); font: 700 clamp(1.35rem, 3vw, 1.9rem)/1.2 'Roboto Mono', monospace; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+        #process-showcase.is-illustrative .sim-metrics { opacity: .35; }
+        .sim-note { margin-top: 1.25rem; color: #94a3b8; font-size: .8rem; line-height: 1.7; }
+        [data-theme="light"] .sim-intro .sim-lead { color: #0f172a; }
+        [data-theme="light"] .sim-intro, [data-theme="light"] .sim-note, [data-theme="light"] .sim-metrics dt { color: #475569; }
+        [data-theme="light"] .sim-caption { color: #475569; }
+        [data-theme="light"] .sim-metrics dd { color: #0369a1; }
+        @media (max-width: 767px) {
+            .sim-stage { aspect-ratio: 4 / 3; }
+            .sim-metrics { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+            .sim-metrics > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .75rem 1rem; }
+            .sim-metrics dd { margin: 0; font-size: 1.25rem; }
         }
         .text-gradient { background-image: linear-gradient(120deg, #f1f5f9, #7dd3fc); }
         #header nav { gap: 2rem; }
@@ -431,17 +451,13 @@
         @media (max-width: 900px) {
             .hero-layout { gap: 2rem; }
             .experience-item button > div > div, .role-entry > div { flex-direction: column; }
-            #header nav { gap: 1.5rem; }
+            #header nav { gap: 1rem; }
+            #header nav .nav-link { letter-spacing: .06em; font-size: .68rem; }
+            #header-inner > a { font-size: 1.05rem; }
+            #header nav a[href="#contact"] { padding-inline: 1rem; }
         }
         @media (max-width: 767px) {
-            #home { min-height: auto; padding-block: 6.5rem 8.25rem; }
-            .process-hero-stage {
-                width: min(110%, 34rem); left: 50%; bottom: 0; transform: translateX(-50%); opacity: .82;
-                -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 88%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 10%, rgba(0,0,0,.22) 20%, rgba(0,0,0,.76) 32%, #000 50%, rgba(0,0,0,.76) 68%, rgba(0,0,0,.22) 80%, transparent 90%, transparent 100%);
-                mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 88%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 10%, rgba(0,0,0,.22) 20%, rgba(0,0,0,.76) 32%, #000 50%, rgba(0,0,0,.76) 68%, rgba(0,0,0,.22) 80%, transparent 90%, transparent 100%);
-            }
-            .process-hero-caption { left: 1.5rem; bottom: .25rem; }
-            .process-hero-controls { right: 1.5rem; bottom: .05rem; }
+            #home { min-height: auto; padding-block: 6.5rem 3.5rem; }
             .hero-layout { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
             .hero-title { font-size: clamp(2.5rem, 10vw, 4rem); }
             .hero-portrait { max-width: 260px; width: 100%; justify-self: center; }
@@ -486,11 +502,6 @@
         @media (max-width: 400px) {
             #header-inner > a { font-size: 1rem; }
         }
-        @media (min-width: 768px) and (max-width: 900px) {
-            .process-hero-stage {
-                -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 82%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 42%, rgba(0,0,0,.08) 48%, rgba(0,0,0,.38) 55%, #000 62%, rgba(0,0,0,.45) 70%, transparent 82%, transparent 100%);
-                mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 82%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 42%, rgba(0,0,0,.08) 48%, rgba(0,0,0,.38) 55%, #000 62%, rgba(0,0,0,.45) 70%, transparent 82%, transparent 100%);
-            }
         }
 
         /* Theme toggle */
@@ -546,7 +557,7 @@
         @media print {
             @page { margin: 1.5cm; }
             body { background: #fff !important; color: #0f172a !important; }
-            .process-hero, .scroll-progress, .skip-link, #header, #mobile-menu, #mobile-menu-overlay,
+            .sim-stage, .sim-toolbar, .scroll-progress, .skip-link, #header, #mobile-menu, #mobile-menu-overlay,
             .hero-actions, .experience-item > button, footer { display: none !important; }
             #home { min-height: 0; padding-block: 0 1rem; }
             main section:not(#home) { padding-block: 1.5rem; }
@@ -581,6 +592,7 @@
             <div class="flex items-center md:gap-6">
                 <nav class="hidden md:flex space-x-12 items-center text-xs font-bold tracking-[0.2em]" aria-label="Main navigation">
                     <a href="#about" class="nav-link text-slate-400 hover:text-white transition-colors">ABOUT</a>
+                    <a href="#process" class="nav-link text-slate-400 hover:text-white transition-colors">PROCESS</a>
                     <a href="#experience" class="nav-link text-slate-400 hover:text-white transition-colors">EXPERIENCE</a>
                     <a href="#skills" class="nav-link text-slate-400 hover:text-white transition-colors">EXPERTISE</a>
                     <a href="#contact" class="px-6 py-2 glass-card hover:bg-sky-500 hover:text-slate-950 hover:border-transparent rounded-full transition-all duration-300 focus-ring">CONNECT</a>
@@ -605,6 +617,7 @@
             <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 384 512" xmlns="http://www.w3.org/2000/svg"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg>
         </button>
         <a href="#about" class="text-lg font-medium text-slate-300 hover:text-sky-400 transition-colors focus-ring rounded px-2 py-1">About</a>
+        <a href="#process" class="text-lg font-medium text-slate-300 hover:text-sky-400 transition-colors focus-ring rounded px-2 py-1">Process</a>
         <a href="#experience" class="text-lg font-medium text-slate-300 hover:text-sky-400 transition-colors focus-ring rounded px-2 py-1">Experience</a>
         <a href="#skills" class="text-lg font-medium text-slate-300 hover:text-sky-400 transition-colors focus-ring rounded px-2 py-1">Expertise</a>
         <a href="#contact" class="text-lg font-bold text-sky-400 hover:text-sky-300 transition-colors focus-ring rounded px-2 py-1">Connect</a>
@@ -634,38 +647,6 @@
                     <figcaption><span id="years">10+ years</span> in semiconductor engineering</figcaption>
                 </figure>
             </div>
-            <figure class="process-hero" id="process-figure" aria-labelledby="process-caption">
-                <figcaption class="process-hero-caption" id="process-caption">Illustrative · <span class="process-mode-caption-static">anisotropic etch</span><span class="process-mode-caption-live">anisotropic etch</span></figcaption>
-                <div class="process-hero-stage">
-                    <svg class="process-figure-fallback" viewBox="0 0 960 340" aria-hidden="true">
-                        <defs><clipPath id="feature-floor-visible" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="531.23" height="340"/></clipPath></defs>
-                        <path d="M181.31 20.40 L426.77 53.12 L356.50 125.65 L111.04 92.93 Z" fill="var(--feature-mask-top)" fill-opacity="0.11" stroke="var(--feature-line)"/>
-                        <path d="M426.77 154.11 L601.50 177.40 L531.23 249.93 L356.50 226.64 Z" fill="var(--feature-floor)" fill-opacity="0.08" stroke="var(--feature-line)" clip-path="url(#feature-floor-visible)"/>
-                        <path d="M448.61 157.02 L378.34 229.55 M470.45 159.94 L400.18 232.46 M492.29 162.85 L422.02 235.37 M514.13 165.76 L443.87 238.29 M535.98 168.67 L465.71 241.20 M557.82 171.58 L487.55 244.11 M579.66 174.49 L509.39 247.02 M415.06 166.20 L589.79 189.49 M403.34 178.29 L578.08 201.58 M391.63 190.38 L566.37 213.67 M379.92 202.46 L554.66 225.76 M368.21 214.55 L542.94 237.84" fill="none" stroke="var(--feature-grid)" stroke-width=".8" clip-path="url(#feature-floor-visible)"/>
-                        <path d="M216.37 25.07 L146.10 97.60 M251.44 29.75 L181.17 102.28 M286.50 34.42 L216.24 106.95 M321.57 39.10 L251.30 111.62 M356.64 43.77 L286.37 116.30 M391.70 48.44 L321.43 120.97 M169.60 32.49 L415.06 65.21 M157.88 44.58 L403.34 77.29 M146.17 56.66 L391.63 89.38 M134.46 68.75 L379.92 101.47 M122.75 80.84 L368.21 113.56" fill="none" stroke="var(--feature-mask-grid)" stroke-width=".8"/>
-                        <path d="M426.77 72 L356.50 144.53 L356.50 226.64 L426.77 154.11 Z" fill="var(--feature-wall)" fill-opacity="0.08" stroke="var(--feature-line)"/>
-                        <path d="M426.77 72 L356.50 144.53 L356.50 125.65 L426.77 53.12 Z" fill="var(--feature-mask-side)" fill-opacity="0.12" stroke="var(--feature-line)"/>
-                        <path d="M356.50 144.53 L111.04 111.81 L111.04 92.93 L356.50 125.65 Z" fill="var(--feature-mask-side)" fill-opacity="0.12" stroke="var(--feature-line)"/>
-                        <path d="M601.50 76.41 L846.96 109.13 L776.69 181.66 L531.23 148.94 Z" fill="var(--feature-mask-top)" fill-opacity="0.11" stroke="var(--feature-line)"/>
-                        <path d="M636.57 81.08 L566.30 153.61 M671.63 85.76 L601.36 158.29 M706.70 90.43 L636.43 162.96 M741.76 95.11 L671.50 167.63 M776.83 99.78 L706.56 172.31 M811.90 104.45 L741.63 176.98 M589.79 88.50 L835.25 121.22 M578.08 100.59 L823.54 133.30 M566.37 112.67 L811.83 145.39 M554.66 124.76 L800.12 157.48 M542.94 136.85 L788.40 169.57" fill="none" stroke="var(--feature-mask-grid)" stroke-width=".8"/>
-                        <path d="M846.96 128.01 L776.69 200.54 L776.69 181.66 L846.96 109.13 Z" fill="var(--feature-mask-side)" fill-opacity="0.12" stroke="var(--feature-line)"/>
-                        <path d="M776.69 200.54 L531.23 167.82 L531.23 148.94 L776.69 181.66 Z" fill="var(--feature-mask-side)" fill-opacity="0.12" stroke="var(--feature-line)"/>
-                        <path d="M846.96 247.07 L846.96 128.01 L776.69 200.54 L776.69 319.60 Z" fill="var(--feature-body-side)" fill-opacity="0.055" stroke="var(--feature-line)"/>
-                        <path d="M111.04 230.87 L776.69 319.60 L776.69 200.54 L531.23 167.82 L531.23 249.93 L356.50 226.64 L356.50 144.53 L111.04 111.81 Z" fill="var(--feature-front)" fill-opacity="0.055" stroke="var(--feature-line)"/>
-                    <path d="M426.77 72 L356.50 144.53 M601.50 76.41 L531.23 148.94 M356.50 226.64 L531.23 249.93" fill="none" stroke="var(--feature-trench-edge)" stroke-width="1.2"/>
-                    </svg>
-                    <canvas class="process-figure-canvas" aria-hidden="true"></canvas>
-                </div>
-                <div class="process-hero-controls">
-                    <label class="sr-only" for="process-mode-select">Process mode</label>
-                    <select class="process-mode-select focus-ring" id="process-mode-select" hidden>
-                        <option value="anisotropic">Anisotropic etch</option>
-                        <option value="isotropic">Isotropic etch</option>
-                        <option value="conformal">Conformal deposition</option>
-                    </select>
-                    <button class="process-motion-toggle focus-ring" type="button" hidden>Pause animation</button>
-                </div>
-            </figure>
 
         </section>
 
@@ -713,9 +694,45 @@
         </section>
 
         <!-- Experience Section -->
+        <section id="process" class="py-40 reveal" aria-labelledby="process-title">
+            <h2 id="process-title" class="text-5xl font-bold mb-24 text-center flex justify-center items-center gap-6">
+                <span class="text-sky-500 text-3xl font-mono">02.</span>
+                Process Visualization
+            </h2>
+            <figure class="sim-showcase glass-card max-w-6xl mx-auto" id="process-showcase" aria-labelledby="process-showcase-caption">
+                <div class="sim-intro">
+                    <p class="sim-lead">An illustrative masked trench etch.</p>
+                    <p>Two openings, 40&nbsp;nm and 80&nbsp;nm wide, are etched by vertical ions. The narrow trench etches more slowly because fewer ions reach the bottom of a narrow gap. The hard mask also wears away; the dashed line marks its original top.</p>
+                </div>
+                <div class="sim-stage" data-process-stage>
+                    <canvas class="process-figure-canvas" aria-hidden="true"></canvas>
+                    <p class="sim-noscript">The animation needs JavaScript. The final values are listed below.</p>
+                </div>
+                <div class="sim-toolbar">
+                    <figcaption class="sim-caption" id="process-showcase-caption"><span class="process-mode-caption-live">Illustrative · trench etch with mask loss</span></figcaption>
+                    <div class="sim-controls">
+                        <label class="sr-only" for="process-showcase-mode">Process shown</label>
+                        <select class="process-mode-select focus-ring" id="process-showcase-mode">
+                            <option value="trench">Trench etch with mask loss</option>
+                            <option value="anisotropic">Anisotropic etch</option>
+                            <option value="isotropic">Isotropic etch</option>
+                            <option value="conformal">Conformal deposition</option>
+                        </select>
+                        <button class="process-motion-toggle focus-ring" type="button" hidden>Pause animation</button>
+                    </div>
+                </div>
+                <dl class="sim-metrics">
+                    <div><dt>40 nm trench depth</dt><dd data-metric="narrow">48 nm</dd></div>
+                    <div><dt>80 nm trench depth</dt><dd data-metric="wide">72 nm</dd></div>
+                    <div><dt>Mask loss (of 20 nm)</dt><dd data-metric="mask">4 nm</dd></div>
+                </dl>
+                <p class="sim-note">Illustrative geometry evolution for explanation only, not an actual process simulation. Values are indicative and not calibrated to any process or tool.</p>
+            </figure>
+        </section>
+
         <section id="experience" class="py-40 reveal" aria-labelledby="experience-title">
             <h2 id="experience-title" class="text-5xl font-bold mb-24 text-center flex justify-center items-center gap-6">
-                <span class="text-sky-500 text-3xl font-mono">02.</span>
+                <span class="text-sky-500 text-3xl font-mono">03.</span>
                 Experience
             </h2>
             <div class="max-w-4xl mx-auto space-y-6" role="list" aria-label="Work experience">
@@ -833,7 +850,7 @@
         <!-- Skills Section -->
         <section id="skills" class="py-40 reveal" aria-labelledby="skills-title">
             <h2 id="skills-title" class="text-5xl font-bold mb-24 text-center flex justify-center items-center gap-6">
-                <span class="text-sky-500 text-3xl font-mono">03.</span>
+                <span class="text-sky-500 text-3xl font-mono">04.</span>
                 Expertise
             </h2>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-6 max-w-6xl mx-auto" role="list" aria-label="Expertise areas">
@@ -1119,20 +1136,20 @@
         const careerYears = now.getFullYear() - 2015 - (now.getMonth() < 3 ? 1 : 0);
         document.getElementById('years').textContent = careerYears + '+ years';
 
-        // --- Feature-scale anisotropic etch figure ---
-        (function initProcessFigure() {
-            const figure = document.querySelector('#process-figure');
+        // --- Process visualization: illustrative etch and deposition figures ---
+        // options.metrics: elements that show the replay's live measurements.
+        function initProcessFigure(figure, options) {
             if (!figure) return;
-            const stage = figure.querySelector('.process-hero-stage');
+            const stage = figure.querySelector('[data-process-stage]');
             const canvas = figure.querySelector('.process-figure-canvas');
-            const fallback = figure.querySelector('.process-figure-fallback');
             const button = figure.querySelector('.process-motion-toggle');
             const modeSelect = figure.querySelector('.process-mode-select');
             const modeCaption = figure.querySelector('.process-mode-caption-live');
             const ctx = canvas && canvas.getContext('2d');
             const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
             const compactViewport = window.matchMedia('(max-width: 767px)');
-            if (!stage || !canvas || !fallback || !button || !modeSelect || !modeCaption || !ctx || !('IntersectionObserver' in window)) return;
+            const metrics = options.metrics || null;
+            if (!stage || !canvas || !button || !modeCaption || !ctx || !('IntersectionObserver' in window)) return;
 
             const ETCH_SECONDS = 8;
             const HOLD_SECONDS = 2;
@@ -1142,16 +1159,36 @@
             const X_EDGE = 4;
             const OPENING = 1.05;
             const MASK_EDGE = X_EDGE;
-            const MASK_HEIGHT = 0.23;
+            const MASK_HEIGHT_INITIAL = 0.23;
+            const MASK_LOSS_FRACTION = 0.2; // illustrative etch modes thin the mask by this fraction
             const BODY_DEPTH = 1.45;
             const DEPOSITION_CHANNEL_DEPTH = 1.0;
             const MAX_FILM_THICKNESS = 0.34;
             const WALL_SEGMENTS = 10;
             const Y_FAR = 0;
             const Y_NEAR = 2.35;
+            // P2: illustrative particle paths (straight lines, first-hit only; not Monte Carlo results).
+            const MAX_PARTICLES = 24;
+            const SOURCE_Z = 1.25;
+            const PARTICLE_SPEED = 2.8;
+            const TRAIL = 0.34;
+            const IMPACT_SECONDS = 0.5;
+            const MAX_PROFILE_SEGMENTS = 200;
+            const profile = new Float32Array(MAX_PROFILE_SEGMENTS * 4);
+            let profileCount = 0;
+            const pX = new Float32Array(MAX_PARTICLES), pY = new Float32Array(MAX_PARTICLES), pZ = new Float32Array(MAX_PARTICLES);
+            const pDX = new Float32Array(MAX_PARTICLES), pDZ = new Float32Array(MAX_PARTICLES), pTimer = new Float32Array(MAX_PARTICLES);
+            const pState = new Uint8Array(MAX_PARTICLES); // 0 waiting, 1 flying, 2 impact
+            let maskHeight = MASK_HEIGHT_INITIAL;
+            let bodyBottom = -BODY_DEPTH, cycleStart = 0, captionKey = '';
+            // Two-trench etch: precomputed illustrative outlines loaded from a data file.
+            const REPLAY_URL = 'data/trench-etch-frames.json';
+            const REPLAY_NM_PER_UNIT = 40;
+            let replay = null, replayLoading = false, replayX = null, replayZ = null, replayKeys = null, replayOrder = null, replayCorner = null;
+            let replayMaskTop = 0.5, replayGhost = [], replayTime = 0, replayLoss = 0, replayDepth0 = 0, replayDepth1 = 0;
             let width = 0, height = 0, dpr = 1, elapsed = 0, previousFrame = 0;
             let running = false, inView = false, userPaused = false, rafId = 0;
-            let processMode = modeSelect.value || 'anisotropic';
+            let processMode = (modeSelect && modeSelect.value) || 'anisotropic';
             let theme = document.documentElement.getAttribute('data-theme') || 'dark';
             let viewCos = 1, viewSin = 0, pitchSin = 0, pitchCos = 1, viewScale = 1, viewCenterX = 0, viewCenterY = 0;
 
@@ -1231,17 +1268,17 @@
                 const wallLow = -DEPOSITION_CHANNEL_DEPTH + thickness;
                 const filmGrid = light ? 'rgba(109,40,217,.28)' : 'rgba(221,214,254,.30)';
                 // A thin cap follows the mask tops and the fixed reference shoulders.
-                quad(-MASK_EDGE, Y_FAR, MASK_HEIGHT + thickness, -OPENING + thickness, Y_FAR, MASK_HEIGHT + thickness,
-                    -OPENING + thickness, Y_NEAR, MASK_HEIGHT + thickness, -MASK_EDGE, Y_NEAR, MASK_HEIGHT + thickness,
+                quad(-MASK_EDGE, Y_FAR, maskHeight + thickness, -OPENING + thickness, Y_FAR, maskHeight + thickness,
+                    -OPENING + thickness, Y_NEAR, maskHeight + thickness, -MASK_EDGE, Y_NEAR, maskHeight + thickness,
                     fill, edge, 1, 0.22, false);
-                quad(OPENING - thickness, Y_FAR, MASK_HEIGHT + thickness, MASK_EDGE, Y_FAR, MASK_HEIGHT + thickness,
-                    MASK_EDGE, Y_NEAR, MASK_HEIGHT + thickness, OPENING - thickness, Y_NEAR, MASK_HEIGHT + thickness,
+                quad(OPENING - thickness, Y_FAR, maskHeight + thickness, MASK_EDGE, Y_FAR, maskHeight + thickness,
+                    MASK_EDGE, Y_NEAR, maskHeight + thickness, OPENING - thickness, Y_NEAR, maskHeight + thickness,
                     fill, edge, 1, 0.22, false);
-                drawGrid(-MASK_EDGE, -OPENING + thickness, Y_FAR, Y_NEAR, MASK_HEIGHT + thickness, 7, 6, filmGrid);
-                drawGrid(OPENING - thickness, MASK_EDGE, Y_FAR, Y_NEAR, MASK_HEIGHT + thickness, 7, 6, filmGrid);
+                drawGrid(-MASK_EDGE, -OPENING + thickness, Y_FAR, Y_NEAR, maskHeight + thickness, 7, 6, filmGrid);
+                drawGrid(OPENING - thickness, MASK_EDGE, Y_FAR, Y_NEAR, maskHeight + thickness, 7, 6, filmGrid);
                 // The film follows both vertical walls and the planar floor, narrowing but not closing the channel.
                 quad(-OPENING + thickness, Y_FAR, 0, -OPENING + thickness, Y_NEAR, 0,
-                    -OPENING + thickness, Y_NEAR, MASK_HEIGHT + thickness, -OPENING + thickness, Y_FAR, MASK_HEIGHT + thickness,
+                    -OPENING + thickness, Y_NEAR, maskHeight + thickness, -OPENING + thickness, Y_FAR, maskHeight + thickness,
                     fill, edge, 1, 0.25, false);
                 quad(-OPENING + thickness, Y_FAR, wallLow, -OPENING + thickness, Y_NEAR, wallLow,
                     -OPENING + thickness, Y_NEAR, 0, -OPENING + thickness, Y_FAR, 0,
@@ -1249,21 +1286,21 @@
                 quad(-OPENING + thickness, Y_FAR, floorZ, OPENING - thickness, Y_FAR, floorZ,
                     OPENING - thickness, Y_NEAR, floorZ, -OPENING + thickness, Y_NEAR, floorZ,
                     fill, edge, 1, 0.24, false);
-                drawWallGridX(-OPENING + thickness, wallLow, MASK_HEIGHT + thickness, Y_FAR, Y_NEAR, 6, 5, filmGrid);
+                drawWallGridX(-OPENING + thickness, wallLow, maskHeight + thickness, Y_FAR, Y_NEAR, 6, 5, filmGrid);
                 drawGrid(-OPENING + thickness, OPENING - thickness, Y_FAR, Y_NEAR, floorZ, 6, 6, filmGrid);
 
                 // Front section bands expose the film thickness at each interface; corner joins are illustrative.
-                quad(-MASK_EDGE, Y_NEAR, MASK_HEIGHT, -OPENING, Y_NEAR, MASK_HEIGHT,
-                    -OPENING, Y_NEAR, MASK_HEIGHT + thickness, -MASK_EDGE, Y_NEAR, MASK_HEIGHT + thickness,
+                quad(-MASK_EDGE, Y_NEAR, maskHeight, -OPENING, Y_NEAR, maskHeight,
+                    -OPENING, Y_NEAR, maskHeight + thickness, -MASK_EDGE, Y_NEAR, maskHeight + thickness,
                     fill, edge, 1, 0.28, false);
-                quad(OPENING, Y_NEAR, MASK_HEIGHT, MASK_EDGE, Y_NEAR, MASK_HEIGHT,
-                    MASK_EDGE, Y_NEAR, MASK_HEIGHT + thickness, OPENING, Y_NEAR, MASK_HEIGHT + thickness,
+                quad(OPENING, Y_NEAR, maskHeight, MASK_EDGE, Y_NEAR, maskHeight,
+                    MASK_EDGE, Y_NEAR, maskHeight + thickness, OPENING, Y_NEAR, maskHeight + thickness,
                     fill, edge, 1, 0.28, false);
                 quad(-OPENING, Y_NEAR, wallLow, -OPENING + thickness, Y_NEAR, wallLow,
-                    -OPENING + thickness, Y_NEAR, MASK_HEIGHT + thickness, -OPENING, Y_NEAR, MASK_HEIGHT + thickness,
+                    -OPENING + thickness, Y_NEAR, maskHeight + thickness, -OPENING, Y_NEAR, maskHeight + thickness,
                     fill, edge, 1, 0.42, false);
                 quad(OPENING - thickness, Y_NEAR, wallLow, OPENING, Y_NEAR, wallLow,
-                    OPENING, Y_NEAR, MASK_HEIGHT + thickness, OPENING - thickness, Y_NEAR, MASK_HEIGHT + thickness,
+                    OPENING, Y_NEAR, maskHeight + thickness, OPENING - thickness, Y_NEAR, maskHeight + thickness,
                     fill, edge, 1, 0.42, false);
                 quad(-OPENING, Y_NEAR, -DEPOSITION_CHANNEL_DEPTH,
                     OPENING, Y_NEAR, -DEPOSITION_CHANNEL_DEPTH,
@@ -1275,6 +1312,279 @@
                 move(OPENING - thickness, Y_FAR, 0); line(OPENING - thickness, Y_NEAR, 0);
                 move(-OPENING + thickness, Y_FAR, floorZ); line(OPENING - thickness, Y_FAR, floorZ);
                 ctx.stroke();
+            }
+
+            // The current surface cross-section (x, z) as line segments, matching what is drawn.
+            function addSegment(x1, z1, x2, z2) {
+                if (profileCount >= MAX_PROFILE_SEGMENTS) return;
+                const i = profileCount++ * 4;
+                profile[i] = x1; profile[i + 1] = z1; profile[i + 2] = x2; profile[i + 3] = z2;
+            }
+            function addMirrored(x1, z1, x2, z2) { addSegment(x1, z1, x2, z2); addSegment(-x1, z1, -x2, z2); }
+            function buildProfile(mode, depth, radius, thickness) {
+                profileCount = 0;
+                if (mode === 'trench') {
+                    if (!replay) return;
+                    const n = replay.points;
+                    for (let i = 0; i + 2 < n; i += 2) addSegment(replayX[i], replayZ[i], replayX[i + 2], replayZ[i + 2]);
+                    addSegment(replayX[n - 3], replayZ[n - 3], replayX[n - 1], replayZ[n - 1]);
+                    return;
+                }
+                if (mode === 'conformal') {
+                    const top = maskHeight + thickness, wallX = OPENING - thickness, floorZ = -DEPOSITION_CHANNEL_DEPTH + thickness;
+                    addMirrored(-MASK_EDGE, top, -wallX, top);
+                    addMirrored(-wallX, top, -wallX, floorZ);
+                    addSegment(-wallX, floorZ, wallX, floorZ);
+                    return;
+                }
+                addMirrored(-MASK_EDGE, maskHeight, -OPENING, maskHeight);
+                addMirrored(-OPENING, maskHeight, -OPENING, 0);
+                if (mode === 'isotropic') {
+                    if (radius <= 0.01) { addSegment(-OPENING, 0, OPENING, 0); return; }
+                    addMirrored(-OPENING, 0, -OPENING - radius, 0); // mask underside exposed by the undercut
+                    for (let i = 0; i < WALL_SEGMENTS; i++) {
+                        const a0 = i * Math.PI / (2 * WALL_SEGMENTS), a1 = (i + 1) * Math.PI / (2 * WALL_SEGMENTS);
+                        addMirrored(-OPENING - radius * Math.sin(a0), -radius * Math.cos(a0), -OPENING - radius * Math.sin(a1), -radius * Math.cos(a1));
+                    }
+                    addSegment(-OPENING, -radius, OPENING, -radius);
+                    return;
+                }
+                if (depth > 0.001) addMirrored(-OPENING, 0, -OPENING, -depth);
+                addSegment(-OPENING, -depth, OPENING, -depth);
+            }
+            // Fraction t along (x0,z0)->(x1,z1) of the first surface crossing, or -1.
+            function firstHit(x0, z0, x1, z1) {
+                const rx = x1 - x0, rz = z1 - z0;
+                let best = -1;
+                for (let k = 0; k < profileCount; k++) {
+                    const i = k * 4, ax = profile[i], az = profile[i + 1];
+                    const sx = profile[i + 2] - ax, sz = profile[i + 3] - az;
+                    const denom = rx * sz - rz * sx;
+                    if (Math.abs(denom) < 1e-9) continue;
+                    const qx = ax - x0, qz = az - z0;
+                    const t = (qx * sz - qz * sx) / denom, u = (qx * rz - qz * rx) / denom;
+                    if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && (best < 0 || t < best)) best = t;
+                }
+                return best;
+            }
+            function resetParticles() {
+                for (let i = 0; i < MAX_PARTICLES; i++) { pState[i] = 0; pTimer[i] = Math.random() * 0.8; }
+            }
+            function spawnParticle(i) {
+                // Ions are nearly vertical; neutrals and precursors arrive over a wide range of angles.
+                let angle;
+                if (processMode === 'anisotropic' || processMode === 'trench') angle = (Math.random() + Math.random() + Math.random() - 1.5) * 0.1;
+                else angle = (Math.random() * 2 - 1) * (processMode === 'isotropic' ? 0.95 : 0.75);
+                const dx = Math.sin(angle), dz = -Math.cos(angle);
+                const aimX = processMode === 'trench' ? (Math.random() * 2 - 1) * X_EDGE * 0.95 : Math.random() < 0.55 ? (Math.random() * 2 - 1) * OPENING * 1.15 : (Math.random() * 2 - 1) * MASK_EDGE * 0.92;
+                pDX[i] = dx; pDZ[i] = dz;
+                pX[i] = aimX + dx / dz * (SOURCE_Z - maskHeight);
+                pZ[i] = SOURCE_Z;
+                pY[i] = Y_FAR + 0.25 + Math.random() * (Y_NEAR - Y_FAR - 0.5);
+                pState[i] = 1; pTimer[i] = 0;
+            }
+            function updateParticles(dt, active, budget) {
+                for (let i = 0; i < MAX_PARTICLES; i++) {
+                    if (pState[i] === 0) {
+                        pTimer[i] -= dt;
+                        if (active && i < budget && pTimer[i] <= 0) spawnParticle(i);
+                    } else if (pState[i] === 1) {
+                        const step = PARTICLE_SPEED * dt;
+                        const nx = pX[i] + pDX[i] * step, nz = pZ[i] + pDZ[i] * step;
+                        const t = firstHit(pX[i], pZ[i], nx, nz);
+                        if (t >= 0) {
+                            pX[i] += (nx - pX[i]) * t; pZ[i] += (nz - pZ[i]) * t;
+                            pState[i] = 2; pTimer[i] = 0;
+                        } else if (Math.abs(nx) > X_EDGE || nz < bodyBottom) {
+                            pState[i] = 0; pTimer[i] = Math.random() * 0.4;
+                        } else { pX[i] = nx; pZ[i] = nz; }
+                    } else {
+                        pTimer[i] += dt;
+                        if (pTimer[i] > IMPACT_SECONDS) { pState[i] = 0; pTimer[i] = Math.random() * 0.5; }
+                    }
+                }
+            }
+            function drawParticles(light) {
+                const color = processMode === 'anisotropic' || processMode === 'trench'
+                    ? (light ? '3, 105, 161' : '186, 230, 253')
+                    : processMode === 'isotropic' ? (light ? '15, 118, 110' : '153, 246, 228') : (light ? '109, 40, 217' : '221, 214, 254');
+                ctx.save();
+                ctx.lineCap = 'round';
+                for (let pass = 0; pass < 2; pass++) {
+                    // Faint full trail, then a brighter head segment.
+                    const length = pass ? TRAIL * 0.35 : TRAIL;
+                    ctx.beginPath();
+                    for (let i = 0; i < MAX_PARTICLES; i++) {
+                        if (pState[i] !== 1) continue;
+                        move(pX[i] - pDX[i] * length, pY[i], pZ[i] - pDZ[i] * length);
+                        line(pX[i], pY[i], pZ[i]);
+                    }
+                    ctx.strokeStyle = 'rgba(' + color + (pass ? ', .85)' : ', .22)');
+                    ctx.lineWidth = pass ? 1.4 : 1;
+                    ctx.stroke();
+                }
+                for (let i = 0; i < MAX_PARTICLES; i++) {
+                    if (pState[i] !== 2) continue;
+                    const age = pTimer[i] / IMPACT_SECONDS;
+                    ctx.beginPath();
+                    ctx.arc(projectX(pX[i], pY[i]), projectY(pX[i], pY[i], pZ[i]), 1.2 + age * 3.2, 0, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(' + color + ', ' + (0.75 * (1 - age)).toFixed(3) + ')';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            function toWorldX(xNm) { return (xNm - (replay.domain_nm.x[0] + replay.domain_nm.x[1]) / 2) / REPLAY_NM_PER_UNIT; }
+            function toWorldZ(zNm) { return (zNm - replay.mask_interface_z_nm) / REPLAY_NM_PER_UNIT; }
+            function loadReplay() {
+                if (replay || replayLoading) return;
+                replayLoading = true;
+                fetch(REPLAY_URL).then((response) => {
+                    if (!response.ok) throw new Error('replay ' + response.status);
+                    return response.json();
+                }).then((data) => {
+                    if (data.kind !== 'trench-etch-frames' || !data.frames || data.frames.length < 2) throw new Error('replay format');
+                    const n = data.points;
+                    data.frames.forEach((frame) => { frame.xz = Float32Array.from(frame.xz); });
+                    replay = data;
+                    replayX = new Float32Array(n); replayZ = new Float32Array(n);
+                    replayKeys = new Float32Array(n - 1); replayCorner = new Uint8Array(n);
+                    replayOrder = Array.from({ length: n - 1 }, (_, i) => i);
+                    replayMaskTop = toWorldZ(data.mask_top_z_nm);
+                    let deepest = Infinity;
+                    const last = data.frames[data.frames.length - 1].xz;
+                    for (let i = 1; i < last.length; i += 2) deepest = Math.min(deepest, last[i]);
+                    bodyBottom = toWorldZ(deepest - 12);
+                    // Dashed reference for the original mask top, where the first frame has mask.
+                    const first = data.frames[0].xz;
+                    replayGhost = [];
+                    for (let i = 0; i < n - 1; i++) {
+                        if (first[2 * i + 1] >= data.mask_top_z_nm - 0.5 && first[2 * i + 3] >= data.mask_top_z_nm - 0.5) {
+                            replayGhost.push(toWorldX(first[2 * i]), toWorldX(first[2 * i + 2]));
+                        }
+                    }
+                    replayLoading = false;
+                    if (processMode === 'trench') { cycleStart = elapsed; resetParticles(); draw(); }
+                }).catch(() => {
+                    replayLoading = false;
+                    const option = modeSelect && modeSelect.querySelector('option[value="trench"]');
+                    if (option) option.disabled = true;
+                    if (processMode === 'trench') { if (modeSelect) modeSelect.value = 'anisotropic'; setMode('anisotropic'); }
+                });
+            }
+            // Interpolate the stored contours at a normalized process time.
+            function sampleReplay(progress) {
+                const frames = replay.frames, n = replay.points;
+                const t = progress * replay.duration_s;
+                let k = 0;
+                while (k < frames.length - 2 && frames[k + 1].t <= t) k++;
+                const a = frames[k], b = frames[k + 1];
+                const u = Math.max(0, Math.min(1, (t - a.t) / (b.t - a.t)));
+                const centre = (replay.domain_nm.x[0] + replay.domain_nm.x[1]) / 2, base = replay.mask_interface_z_nm;
+                for (let i = 0; i < n; i++) {
+                    replayX[i] = (a.xz[2 * i] + (b.xz[2 * i] - a.xz[2 * i]) * u - centre) / REPLAY_NM_PER_UNIT;
+                    replayZ[i] = (a.xz[2 * i + 1] + (b.xz[2 * i + 1] - a.xz[2 * i + 1]) * u - base) / REPLAY_NM_PER_UNIT;
+                }
+                for (let i = 1; i < n - 1; i++) {
+                    const a0 = Math.atan2(replayZ[i] - replayZ[i - 1], replayX[i] - replayX[i - 1]);
+                    const a1 = Math.atan2(replayZ[i + 1] - replayZ[i], replayX[i + 1] - replayX[i]);
+                    let turn = Math.abs(a1 - a0); if (turn > Math.PI) turn = 2 * Math.PI - turn;
+                    replayCorner[i] = turn > 0.45 ? 1 : 0;
+                }
+                replayTime = t;
+                replayLoss = a.mask_loss_nm + (b.mask_loss_nm - a.mask_loss_nm) * u;
+                replayDepth0 = a.depth_nm[0] + (b.depth_nm[0] - a.depth_nm[0]) * u;
+                replayDepth1 = a.depth_nm[1] + (b.depth_nm[1] - a.depth_nm[1]) * u;
+            }
+            function drawReplay(light, ink, edge) {
+                const n = replay.points;
+                const vx = viewSin * pitchCos, vz = pitchSin;
+                const wallFill = light ? '#9bc4d6' : '#10405b', floorFill = light ? '#acd2e3' : '#12516e';
+                const maskTop = light ? '#9bacb7' : '#8ea3b2', maskSide = light ? '#758b99' : '#586f80';
+                const maskInk = light ? 'rgba(71, 85, 105, .45)' : 'rgba(220, 242, 252, .34)';
+                for (let i = 0; i < n - 1; i++) {
+                    replayKeys[i] = (replayX[i] + replayX[i + 1]) * 0.5 * vx + (replayZ[i] + replayZ[i + 1]) * 0.5 * vz;
+                }
+                replayOrder.sort((a, b) => replayKeys[a] - replayKeys[b]);
+                for (let k = 0; k < n - 1; k++) {
+                    const i = replayOrder[k];
+                    const x0 = replayX[i], z0 = replayZ[i], x1 = replayX[i + 1], z1 = replayZ[i + 1];
+                    const length = Math.hypot(x1 - x0, z1 - z0) || 1;
+                    const nx = -(z1 - z0) / length, nz = (x1 - x0) / length;
+                    if (nx * vx + nz * vz < 0) continue; // faces away from the camera
+                    const mask = (z0 + z1) * 0.5 > 0.02;
+                    const flat = Math.abs(nz) > 0.7;
+                    quad(x0, Y_FAR, z0, x0, Y_NEAR, z0, x1, Y_NEAR, z1, x1, Y_FAR, z1,
+                        mask ? (flat ? maskTop : maskSide) : (flat ? floorFill : wallFill), null, 1, mask ? 0.12 : 0.08);
+                    ctx.beginPath();
+                    for (let j = 0; j <= 5; j++) {
+                        const y = Y_FAR + (Y_NEAR - Y_FAR) * j / 5;
+                        move(x0, y, z0); line(x1, y, z1);
+                    }
+                    if (i % 7 === 0 || replayCorner[i]) { move(x0, Y_FAR, z0); line(x0, Y_NEAR, z0); }
+                    ctx.strokeStyle = mask ? maskInk : ink; ctx.lineWidth = 0.8; ctx.stroke();
+                }
+                // Camera-facing exterior and the front cross-section with the mask band.
+                quad(X_EDGE, Y_FAR, bodyBottom, X_EDGE, Y_FAR, replayZ[n - 1], X_EDGE, Y_NEAR, replayZ[n - 1], X_EDGE, Y_NEAR, bodyBottom,
+                    light ? '#a6c6d5' : '#0d3047', ink, 1, 0.055);
+                ctx.beginPath();
+                move(-X_EDGE, Y_NEAR, bodyBottom); line(-X_EDGE, Y_NEAR, replayZ[0]);
+                for (let i = 0; i < n; i++) line(replayX[i], Y_NEAR, replayZ[i]);
+                line(X_EDGE, Y_NEAR, replayZ[n - 1]); line(X_EDGE, Y_NEAR, bodyBottom); ctx.closePath();
+                fillFace(light ? '#b5d3e1' : '#0c2b40', 0.055);
+                ctx.save();
+                ctx.clip();
+                ctx.beginPath();
+                move(-X_EDGE, Y_NEAR, 0); line(X_EDGE, Y_NEAR, 0); line(X_EDGE, Y_NEAR, replayMaskTop + 0.2); line(-X_EDGE, Y_NEAR, replayMaskTop + 0.2); ctx.closePath();
+                ctx.globalAlpha = light ? 0.3 : 0.22; ctx.fillStyle = maskSide; ctx.fill();
+                ctx.globalAlpha = 1;
+                ctx.beginPath(); move(-X_EDGE, Y_NEAR, 0); line(X_EDGE, Y_NEAR, 0);
+                ctx.strokeStyle = maskInk; ctx.lineWidth = 1; ctx.stroke();
+                ctx.restore();
+                ctx.beginPath();
+                move(replayX[0], Y_NEAR, replayZ[0]);
+                for (let i = 1; i < n; i++) line(replayX[i], Y_NEAR, replayZ[i]);
+                ctx.strokeStyle = edge; ctx.lineWidth = 1.3; ctx.stroke();
+                drawGhostMask(replayGhost, replayMaskTop, light);
+            }
+            // Dashed outline of the original mask top, so mask loss reads against it.
+            function drawGhostMask(segments, z, light) {
+                if (!segments.length) return;
+                ctx.save();
+                ctx.setLineDash([3, 3]);
+                ctx.beginPath();
+                for (let i = 0; i < segments.length; i += 2) { move(segments[i], Y_NEAR, z); line(segments[i + 1], Y_NEAR, z); }
+                ctx.strokeStyle = light ? 'rgba(180, 83, 9, .7)' : 'rgba(251, 191, 36, .7)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.restore();
+            }
+            const illustrativeGhost = [-MASK_EDGE, -OPENING, OPENING, MASK_EDGE];
+            function captionFor(mode) {
+                if (mode === 'trench') {
+                    return 'Illustrative · trench etch with mask loss';
+                }
+                if (mode === 'conformal') return 'Illustrative · conformal deposition';
+                return mode === 'isotropic' ? 'Illustrative · isotropic etch' : 'Illustrative · anisotropic etch';
+            }
+            function setText(element, text) { if (element.textContent !== text) element.textContent = text; }
+            function updateMetrics() {
+                const replaying = processMode === 'trench' && replay;
+                if (figure.classList.contains('is-illustrative') === replaying) figure.classList.toggle('is-illustrative', !replaying);
+                if (!metrics || !replaying) return;
+                setText(metrics.narrow, replayDepth0.toFixed(0) + ' nm');
+                setText(metrics.wide, replayDepth1.toFixed(0) + ' nm');
+                setText(metrics.mask, replayLoss.toFixed(1) + ' nm');
+            }
+            function setMode(mode) {
+                processMode = mode;
+                cycleStart = elapsed;
+                if (mode === 'trench') loadReplay();
+                else bodyBottom = -BODY_DEPTH;
+                captionKey = '';
+                resetParticles();
+                draw();
             }
 
             function resize() {
@@ -1289,12 +1599,25 @@
                 updateRunning();
             }
 
-            function draw() {
+            function draw(dt) {
                 if (!width || !height) return;
                 const yaw = 0.32 + Math.sin(elapsed * 0.16) * 0.025;
                 const pitch = 0.38;
                 const conformal = processMode === 'conformal';
                 const isotropic = processMode === 'isotropic';
+                const replaying = processMode === 'trench' && replay;
+                const still = reducedMotion.matches;
+                const cycle = still ? ETCH_SECONDS : Math.max(0, elapsed - cycleStart) % PERIOD;
+                let progress = Math.min(1.0, cycle / ETCH_SECONDS);
+                let alpha = 1;
+                if (cycle >= ETCH_SECONDS + HOLD_SECONDS) {
+                    const transition = cycle - ETCH_SECONDS - HOLD_SECONDS;
+                    if (transition < FADE_SECONDS) alpha = 1 - transition / FADE_SECONDS;
+                    else { progress = 0; alpha = (transition - FADE_SECONDS) / FADE_SECONDS; }
+                }
+                // The mask erodes slowly at a constant rate during etching (finite selectivity).
+                maskHeight = conformal ? MASK_HEIGHT_INITIAL : MASK_HEIGHT_INITIAL * (1 - MASK_LOSS_FRACTION * progress);
+                const topZ = replaying ? replayMaskTop : MASK_HEIGHT_INITIAL + (conformal ? MAX_FILM_THICKNESS : 0);
                 viewCos = Math.cos(yaw); viewSin = Math.sin(yaw);
                 pitchSin = Math.sin(pitch); pitchCos = Math.cos(pitch);
                 let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -1303,7 +1626,7 @@
                     for (let iy = 0; iy <= 1; iy++) {
                         const y = iy ? Y_NEAR : Y_FAR;
                         for (let iz = 0; iz <= 1; iz++) {
-                            const z = iz ? MASK_HEIGHT + (conformal ? MAX_FILM_THICKNESS : 0) : -BODY_DEPTH;
+                            const z = iz ? topZ : bodyBottom;
                             const px = x * viewCos - y * viewSin;
                             const py = (x * viewSin + y * viewCos) * pitchSin - z * pitchCos;
                             minX = Math.min(minX, px); maxX = Math.max(maxX, px);
@@ -1323,25 +1646,28 @@
                 const maskSide = light ? '#758b99' : '#586f80';
                 const filmFill = light ? '#c4b5fd' : '#a78bfa';
                 const filmEdge = light ? 'rgba(109,40,217,.66)' : 'rgba(221,214,254,.72)';
-                const cycle = elapsed % PERIOD;
-                let progress = Math.min(1.0, cycle / ETCH_SECONDS);
-                let alpha = 1;
-                if (cycle >= ETCH_SECONDS + HOLD_SECONDS) {
-                    const transition = cycle - ETCH_SECONDS - HOLD_SECONDS;
-                    if (transition < FADE_SECONDS) alpha = 1 - transition / FADE_SECONDS;
-                    else { progress = 0; alpha = (transition - FADE_SECONDS) / FADE_SECONDS; }
-                }
-                const radius = isotropic ? progress : 0;
+                // Etch fronts slow as the feature deepens (fewer ions and radicals reach the bottom);
+                // deposition grows at a steady rate. Both stay monotonic within a cycle.
+                const etchFront = 1 - Math.pow(1 - progress, 1.8);
+                const radius = isotropic ? 1 - Math.pow(1 - progress, 1.4) : 0;
                 const filmThickness = conformal ? MAX_FILM_THICKNESS * progress : 0;
-                const depth = conformal ? DEPOSITION_CHANNEL_DEPTH : progress;
+                const depth = conformal ? DEPOSITION_CHANNEL_DEPTH : etchFront;
+                if (replaying) sampleReplay(progress);
+                const caption = captionFor(processMode);
+                if (caption !== captionKey) { captionKey = caption; modeCaption.textContent = caption; }
+                updateMetrics();
+                buildProfile(processMode, depth, radius, filmThickness);
+                if (cycle >= ETCH_SECONDS + HOLD_SECONDS + FADE_SECONDS) resetParticles();
+                else if (dt) updateParticles(Math.min(dt, 0.05), cycle < ETCH_SECONDS, compactViewport.matches ? 12 : MAX_PARTICLES);
                 ctx.clearRect(0, 0, width, height);
                 canvas.style.setProperty('--etch-opacity', String(Math.max(0, Math.min(1, alpha))));
+                if (replaying) { drawReplay(light, ink, edge); drawParticles(light); return; }
 
                 // Far shoulder masks and exposed trench floor are the first visible top faces.
-                quad(-MASK_EDGE, Y_FAR, MASK_HEIGHT, -OPENING, Y_FAR, MASK_HEIGHT, -OPENING, Y_NEAR, MASK_HEIGHT, -MASK_EDGE, Y_NEAR, MASK_HEIGHT, maskTop, ink, 1, 0.11);
+                quad(-MASK_EDGE, Y_FAR, maskHeight, -OPENING, Y_FAR, maskHeight, -OPENING, Y_NEAR, maskHeight, -MASK_EDGE, Y_NEAR, maskHeight, maskTop, ink, 1, 0.11);
                 quad(-OPENING, Y_FAR, -depth, OPENING, Y_FAR, -depth, OPENING, Y_NEAR, -depth, -OPENING, Y_NEAR, -depth, floorFill, ink, 1, 0.08);
                 drawGrid(-OPENING, OPENING, Y_FAR, Y_NEAR, -depth, 8, 6, fine);
-                drawGrid(-MASK_EDGE, -OPENING, Y_FAR, Y_NEAR, MASK_HEIGHT, 7, 6, light ? 'rgba(255,255,255,.35)' : 'rgba(220,242,252,.26)');
+                drawGrid(-MASK_EDGE, -OPENING, Y_FAR, Y_NEAR, maskHeight, 7, 6, light ? 'rgba(255,255,255,.35)' : 'rgba(220,242,252,.26)');
 
                 // The exposed left wall faces the camera; isotropic etching rounds the corner under the fixed mask.
                 if (isotropic) drawCurvedEtchWall(radius, light ? '#9bc4d6' : '#10405b', edge);
@@ -1349,12 +1675,12 @@
                     light ? '#9bc4d6' : '#10405b', edge, 1.15, 0.08);
 
                 // Camera-facing mask lips and the visible outer +X edge.
-                quad(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, -OPENING, Y_NEAR, MASK_HEIGHT, -OPENING, Y_FAR, MASK_HEIGHT, maskSide, ink, 1, 0.12);
-                quad(-OPENING, Y_NEAR, 0, -MASK_EDGE, Y_NEAR, 0, -MASK_EDGE, Y_NEAR, MASK_HEIGHT, -OPENING, Y_NEAR, MASK_HEIGHT, maskSide, ink, 1, 0.12);
-                quad(OPENING, Y_FAR, MASK_HEIGHT, MASK_EDGE, Y_FAR, MASK_HEIGHT, MASK_EDGE, Y_NEAR, MASK_HEIGHT, OPENING, Y_NEAR, MASK_HEIGHT, maskTop, ink, 1, 0.11);
-                drawGrid(OPENING, MASK_EDGE, Y_FAR, Y_NEAR, MASK_HEIGHT, 7, 6, light ? 'rgba(255,255,255,.35)' : 'rgba(220,242,252,.26)');
-                quad(MASK_EDGE, Y_FAR, 0, MASK_EDGE, Y_NEAR, 0, MASK_EDGE, Y_NEAR, MASK_HEIGHT, MASK_EDGE, Y_FAR, MASK_HEIGHT, maskSide, ink, 1, 0.12);
-                quad(MASK_EDGE, Y_NEAR, 0, OPENING, Y_NEAR, 0, OPENING, Y_NEAR, MASK_HEIGHT, MASK_EDGE, Y_NEAR, MASK_HEIGHT, maskSide, ink, 1, 0.12);
+                quad(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, -OPENING, Y_NEAR, maskHeight, -OPENING, Y_FAR, maskHeight, maskSide, ink, 1, 0.12);
+                quad(-OPENING, Y_NEAR, 0, -MASK_EDGE, Y_NEAR, 0, -MASK_EDGE, Y_NEAR, maskHeight, -OPENING, Y_NEAR, maskHeight, maskSide, ink, 1, 0.12);
+                quad(OPENING, Y_FAR, maskHeight, MASK_EDGE, Y_FAR, maskHeight, MASK_EDGE, Y_NEAR, maskHeight, OPENING, Y_NEAR, maskHeight, maskTop, ink, 1, 0.11);
+                drawGrid(OPENING, MASK_EDGE, Y_FAR, Y_NEAR, maskHeight, 7, 6, light ? 'rgba(255,255,255,.35)' : 'rgba(220,242,252,.26)');
+                quad(MASK_EDGE, Y_FAR, 0, MASK_EDGE, Y_NEAR, 0, MASK_EDGE, Y_NEAR, maskHeight, MASK_EDGE, Y_FAR, maskHeight, maskSide, ink, 1, 0.12);
+                quad(MASK_EDGE, Y_NEAR, 0, OPENING, Y_NEAR, 0, OPENING, Y_NEAR, maskHeight, MASK_EDGE, Y_NEAR, maskHeight, maskSide, ink, 1, 0.12);
 
                 // Right exterior is camera-facing; the front cross-section is painted last to seal seams.
                 quad(X_EDGE, Y_FAR, -BODY_DEPTH, X_EDGE, Y_FAR, 0, X_EDGE, Y_NEAR, 0, X_EDGE, Y_NEAR, -BODY_DEPTH,
@@ -1401,9 +1727,11 @@
                         ctx.stroke();
                     }
                 }
+                if (!conformal) drawGhostMask(illustrativeGhost, MASK_HEIGHT_INITIAL, light);
+                drawParticles(light);
             }
 
-            function shouldRun() { return inView && !document.hidden && !userPaused && !reducedMotion.matches && !compactViewport.matches; }
+            function shouldRun() { return inView && !document.hidden && !userPaused && !reducedMotion.matches; }
             function frame(now) {
                 rafId = 0;
                 if (!running) return;
@@ -1411,31 +1739,29 @@
                 const delta = (now - previousFrame) / 1000;
                 previousFrame = now;
                 elapsed += delta;
-                draw();
+                draw(delta);
                 if (shouldRun()) rafId = requestAnimationFrame(frame);
                 else { running = false; previousFrame = 0; }
             }
             function updateRunning() {
-                if (reducedMotion.matches || compactViewport.matches) {
+                if (reducedMotion.matches) {
                     running = false; previousFrame = 0;
                     if (rafId) cancelAnimationFrame(rafId);
                     rafId = 0;
-                    canvas.classList.remove('is-ready'); fallback.classList.remove('is-hidden');
                     figure.classList.remove('is-animated');
                     button.hidden = true;
-                    modeSelect.hidden = true;
+                    // A still of the final state, with no moving particles.
+                    resetParticles();
+                    canvas.classList.add('is-ready');
+                    draw();
                     return;
                 }
                 button.hidden = false;
-                modeSelect.hidden = false;
                 button.textContent = userPaused ? 'Resume animation' : 'Pause animation';
-                if (userPaused) {
-                    canvas.classList.add('is-ready');
-                    fallback.classList.add('is-hidden');
-                }
+                if (userPaused) canvas.classList.add('is-ready');
                 if (shouldRun() && !running) {
                     running = true; previousFrame = 0;
-                    canvas.classList.add('is-ready'); fallback.classList.add('is-hidden');
+                    canvas.classList.add('is-ready');
                     rafId = requestAnimationFrame(frame);
                 } else if (!shouldRun()) {
                     running = false; previousFrame = 0;
@@ -1449,12 +1775,7 @@
                 userPaused = !userPaused;
                 updateRunning();
             });
-            modeSelect.addEventListener('change', () => {
-                processMode = modeSelect.value;
-                if (processMode === 'conformal') modeCaption.textContent = 'conformal deposition';
-                else modeCaption.textContent = processMode === 'isotropic' ? 'isotropic etch' : 'anisotropic etch';
-                draw();
-            });
+            if (modeSelect) modeSelect.addEventListener('change', () => setMode(modeSelect.value));
             const intersection = new IntersectionObserver((entries) => {
                 inView = entries[0].isIntersecting;
                 updateRunning();
@@ -1462,7 +1783,6 @@
             intersection.observe(stage);
             document.addEventListener('visibilitychange', updateRunning);
             reducedMotion.addEventListener('change', updateRunning);
-            compactViewport.addEventListener('change', updateRunning);
             const themeObserver = new MutationObserver(() => {
                 theme = document.documentElement.getAttribute('data-theme') || 'dark';
                 draw();
@@ -1470,10 +1790,20 @@
             themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
             if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage);
             else window.addEventListener('resize', resize, { passive: true });
+            resetParticles();
+            if (processMode === 'trench') loadReplay();
             resize();
             figure.classList.add('has-canvas');
             updateRunning();
-        })();
+        }
+        const showcaseFigure = document.querySelector('#process-showcase');
+        initProcessFigure(showcaseFigure, {
+            metrics: showcaseFigure && {
+                narrow: showcaseFigure.querySelector('[data-metric="narrow"]'),
+                wide: showcaseFigure.querySelector('[data-metric="wide"]'),
+                mask: showcaseFigure.querySelector('[data-metric="mask"]'),
+            },
+        });
     </script>
 </body>
 </html>
