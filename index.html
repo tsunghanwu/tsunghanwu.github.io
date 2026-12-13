@@ -330,43 +330,35 @@
         .glass-card:hover { transform: none; box-shadow: 0 8px 24px rgba(0,0,0,.12); border-color: rgba(56,189,248,.25); }
         #home { position: relative; isolation: isolate; overflow: hidden; }
         .hero-layout { position: relative; z-index: 2; }
-        .process-hero { position: absolute; inset: 0; z-index: 1; margin: 0; pointer-events: none; }
-        .process-hero-stage {
-            position: absolute; left: 0; bottom: 0; width: 100%; aspect-ratio: 960 / 340; overflow: hidden;
-            pointer-events: none;
-            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 82%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 31%, rgba(0,0,0,.05) 37%, rgba(0,0,0,.15) 44%, rgba(0,0,0,.58) 50%, #000 54%, rgba(0,0,0,.5) 61%, rgba(0,0,0,.08) 69%, transparent 78%, transparent 100%);
-            -webkit-mask-composite: source-in;
-            mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 82%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 31%, rgba(0,0,0,.05) 37%, rgba(0,0,0,.15) 44%, rgba(0,0,0,.58) 50%, #000 54%, rgba(0,0,0,.5) 61%, rgba(0,0,0,.08) 69%, transparent 78%, transparent 100%);
-            mask-composite: intersect;
         }
-        .process-hero-stage canvas, .process-hero-stage svg { display: block; width: 100%; height: 100%; pointer-events: none; }
-        .process-hero-stage canvas { position: absolute; inset: 0; opacity: 0; }
-        .process-hero-stage canvas.is-ready { opacity: var(--etch-opacity, 1); }
-        .process-hero-stage svg.is-hidden { opacity: 0; }
-        .process-figure-fallback {
-            --feature-mask-top: #8ea3b2; --feature-floor: #12516e; --feature-wall: #10405b;
-            --feature-mask-side: #586f80; --feature-body-side: #0d3047; --feature-front: #0c2b40;
-            --feature-line: rgba(125,211,252,.28); --feature-trench-edge: rgba(125,211,252,.58); --feature-grid: rgba(125,211,252,.20); --feature-mask-grid: rgba(220,242,252,.26);
-        }
-        [data-theme="light"] .process-figure-fallback {
-            --feature-mask-top: #9bacb7; --feature-floor: #acd2e3; --feature-wall: #9bc4d6;
-            --feature-mask-side: #758b99; --feature-body-side: #a6c6d5; --feature-front: #b5d3e1;
-            --feature-line: rgba(3,105,161,.30); --feature-trench-edge: rgba(3,105,161,.62); --feature-grid: rgba(3,105,161,.20); --feature-mask-grid: rgba(255,255,255,.35);
-        }
-        .process-hero-caption { position: absolute; left: clamp(1.5rem, 7vw, 6rem); bottom: .75rem; color: var(--text-muted); font: 500 .62rem/1.4 'Roboto Mono', monospace; letter-spacing: .09em; text-transform: uppercase; }
-        .process-hero-controls { position: absolute; right: clamp(1.5rem, 7vw, 6rem); bottom: .35rem; z-index: 3; display: flex; align-items: center; gap: .5rem; pointer-events: auto; }
         .process-motion-toggle, .process-mode-select { display: none; padding: .4rem .65rem; border: 1px solid rgba(148,163,184,.35); border-radius: .5rem; color: var(--text-muted); font-size: .7rem; background: rgba(2,6,23,.28); transition: color var(--transition-fast), border-color var(--transition-fast); }
-        .process-hero.is-animated .process-motion-toggle, .process-hero.is-animated .process-mode-select { display: inline-flex; }
         .process-motion-toggle[hidden], .process-mode-select[hidden] { display: none !important; }
         .process-motion-toggle:hover { color: var(--text-light); border-color: var(--primary); }
         .process-motion-toggle:focus-visible, .process-mode-select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
         [data-theme="light"] .process-motion-toggle, [data-theme="light"] .process-mode-select { border-color: rgba(100,116,139,.45); color: #0369a1; background: rgba(248,250,252,.72); }
-        [data-theme="light"] .process-hero-caption { color: #475569; }
-        @media (prefers-reduced-motion: reduce) {
-            #process-figure .process-hero-stage canvas { opacity: 0 !important; visibility: hidden !important; }
-            #process-figure .process-hero-stage svg { opacity: 1 !important; visibility: visible !important; }
-            #process-figure .process-motion-toggle, #process-figure .process-mode-select { display: none !important; }
+        /* Hero backdrop: a faint die grid with a soft light that slowly sweeps across it. */
+        #home::before, #home::after { content: ''; position: absolute; z-index: 0; pointer-events: none; }
+        #home::before {
+            inset: 0;
+            background-image: linear-gradient(var(--hero-grid) 1px, transparent 1px), linear-gradient(90deg, var(--hero-grid) 1px, transparent 1px);
+            background-size: 48px 48px; background-position: center top;
+            -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 15%, transparent 72%);
+            mask-image: radial-gradient(ellipse 75% 70% at 50% 45%, #000 15%, transparent 72%);
         }
+        #home::after {
+            top: -15%; bottom: -15%; left: 0; width: 45%;
+            background: radial-gradient(ellipse at center, var(--hero-glow), transparent 65%);
+            animation: hero-sweep 24s ease-in-out infinite alternate;
+            will-change: transform;
+            /* Fade out before the hero's bottom edge so the glow is never visibly clipped. */
+            -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 55%, transparent 84%);
+            mask-image: linear-gradient(to bottom, transparent 0%, #000 22%, #000 55%, transparent 84%);
+        }
+        #home { --hero-grid: rgba(125,211,252,.07); --hero-glow: rgba(56,189,248,.11); }
+        [data-theme="light"] #home { --hero-grid: rgba(3,105,161,.07); --hero-glow: rgba(14,165,233,.12); }
+        @keyframes hero-sweep { from { transform: translateX(-35%); } to { transform: translateX(160%); } }
+        @media (prefers-reduced-motion: reduce) { #home::after { animation: none; transform: translateX(60%); } }
+        @media (max-width: 767px) { #home::before { background-size: 36px 36px; } #home::after { width: 90%; } }
         /* Process visualization: the two-trench etch at full size with live values. */
         .sim-showcase { margin: 0; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid rgba(56,189,248,.15); }
         /* No backdrop blur here: re-blurring behind a live canvas every frame halves the frame rate. */
@@ -465,14 +457,7 @@
             #header nav a[href="#contact"] { padding-inline: 1rem; }
         }
         @media (max-width: 767px) {
-            #home { min-height: auto; padding-block: 6.5rem 9.75rem; }
-            .process-hero-stage {
-                width: min(110%, 34rem); left: 50%; bottom: 1.5rem; transform: translateX(-50%); opacity: .82;
-                -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 88%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 10%, rgba(0,0,0,.22) 20%, rgba(0,0,0,.76) 32%, #000 50%, rgba(0,0,0,.76) 68%, rgba(0,0,0,.22) 80%, transparent 90%, transparent 100%);
-                mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 88%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 10%, rgba(0,0,0,.22) 20%, rgba(0,0,0,.76) 32%, #000 50%, rgba(0,0,0,.76) 68%, rgba(0,0,0,.22) 80%, transparent 90%, transparent 100%);
-            }
-            .process-hero-caption { left: 1.5rem; bottom: .35rem; }
-            .process-hero-controls { right: 1.5rem; bottom: 1.6rem; }
+            #home { min-height: auto; padding-block: 6.5rem 3.5rem; }
             .hero-layout { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
             .hero-title { font-size: clamp(2.5rem, 10vw, 4rem); }
             .hero-portrait { max-width: 260px; width: 100%; justify-self: center; }
@@ -517,11 +502,6 @@
         @media (max-width: 400px) {
             #header-inner > a { font-size: 1rem; }
         }
-        @media (min-width: 768px) and (max-width: 900px) {
-            .process-hero-stage {
-                -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 82%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 42%, rgba(0,0,0,.08) 48%, rgba(0,0,0,.38) 55%, #000 62%, rgba(0,0,0,.45) 70%, transparent 82%, transparent 100%);
-                mask-image: linear-gradient(to bottom, transparent 0%, #000 24%, #000 82%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 42%, rgba(0,0,0,.08) 48%, rgba(0,0,0,.38) 55%, #000 62%, rgba(0,0,0,.45) 70%, transparent 82%, transparent 100%);
-            }
         }
 
         /* Theme toggle */
@@ -577,7 +557,7 @@
         @media print {
             @page { margin: 1.5cm; }
             body { background: #fff !important; color: #0f172a !important; }
-            .process-hero, .sim-stage, .sim-toolbar, .scroll-progress, .skip-link, #header, #mobile-menu, #mobile-menu-overlay,
+            .sim-stage, .sim-toolbar, .scroll-progress, .skip-link, #header, #mobile-menu, #mobile-menu-overlay,
             .hero-actions, .experience-item > button, footer { display: none !important; }
             #home { min-height: 0; padding-block: 0 1rem; }
             main section:not(#home) { padding-block: 1.5rem; }
@@ -667,32 +647,6 @@
                     <figcaption><span id="years">10+ years</span> in semiconductor engineering</figcaption>
                 </figure>
             </div>
-            <figure class="process-hero" id="process-figure" aria-labelledby="process-caption">
-                <figcaption class="process-hero-caption" id="process-caption"><span class="process-mode-caption-live">Illustrative · anisotropic etch</span></figcaption>
-                <div class="process-hero-stage" data-process-stage>
-                    <svg class="process-figure-fallback" viewBox="0 0 960 340" aria-hidden="true">
-                        <defs><clipPath id="feature-floor-visible" clipPathUnits="userSpaceOnUse"><rect x="0" y="0" width="531.23" height="340"/></clipPath></defs>
-                        <path d="M181.31 20.40 L426.77 53.12 L356.50 125.65 L111.04 92.93 Z" fill="var(--feature-mask-top)" fill-opacity="0.11" stroke="var(--feature-line)"/>
-                        <path d="M426.77 154.11 L601.50 177.40 L531.23 249.93 L356.50 226.64 Z" fill="var(--feature-floor)" fill-opacity="0.08" stroke="var(--feature-line)" clip-path="url(#feature-floor-visible)"/>
-                        <path d="M448.61 157.02 L378.34 229.55 M470.45 159.94 L400.18 232.46 M492.29 162.85 L422.02 235.37 M514.13 165.76 L443.87 238.29 M535.98 168.67 L465.71 241.20 M557.82 171.58 L487.55 244.11 M579.66 174.49 L509.39 247.02 M415.06 166.20 L589.79 189.49 M403.34 178.29 L578.08 201.58 M391.63 190.38 L566.37 213.67 M379.92 202.46 L554.66 225.76 M368.21 214.55 L542.94 237.84" fill="none" stroke="var(--feature-grid)" stroke-width=".8" clip-path="url(#feature-floor-visible)"/>
-                        <path d="M216.37 25.07 L146.10 97.60 M251.44 29.75 L181.17 102.28 M286.50 34.42 L216.24 106.95 M321.57 39.10 L251.30 111.62 M356.64 43.77 L286.37 116.30 M391.70 48.44 L321.43 120.97 M169.60 32.49 L415.06 65.21 M157.88 44.58 L403.34 77.29 M146.17 56.66 L391.63 89.38 M134.46 68.75 L379.92 101.47 M122.75 80.84 L368.21 113.56" fill="none" stroke="var(--feature-mask-grid)" stroke-width=".8"/>
-                        <path d="M426.77 72 L356.50 144.53 L356.50 226.64 L426.77 154.11 Z" fill="var(--feature-wall)" fill-opacity="0.08" stroke="var(--feature-line)"/>
-                        <path d="M426.77 72 L356.50 144.53 L356.50 125.65 L426.77 53.12 Z" fill="var(--feature-mask-side)" fill-opacity="0.12" stroke="var(--feature-line)"/>
-                        <path d="M356.50 144.53 L111.04 111.81 L111.04 92.93 L356.50 125.65 Z" fill="var(--feature-mask-side)" fill-opacity="0.12" stroke="var(--feature-line)"/>
-                        <path d="M601.50 76.41 L846.96 109.13 L776.69 181.66 L531.23 148.94 Z" fill="var(--feature-mask-top)" fill-opacity="0.11" stroke="var(--feature-line)"/>
-                        <path d="M636.57 81.08 L566.30 153.61 M671.63 85.76 L601.36 158.29 M706.70 90.43 L636.43 162.96 M741.76 95.11 L671.50 167.63 M776.83 99.78 L706.56 172.31 M811.90 104.45 L741.63 176.98 M589.79 88.50 L835.25 121.22 M578.08 100.59 L823.54 133.30 M566.37 112.67 L811.83 145.39 M554.66 124.76 L800.12 157.48 M542.94 136.85 L788.40 169.57" fill="none" stroke="var(--feature-mask-grid)" stroke-width=".8"/>
-                        <path d="M846.96 128.01 L776.69 200.54 L776.69 181.66 L846.96 109.13 Z" fill="var(--feature-mask-side)" fill-opacity="0.12" stroke="var(--feature-line)"/>
-                        <path d="M776.69 200.54 L531.23 167.82 L531.23 148.94 L776.69 181.66 Z" fill="var(--feature-mask-side)" fill-opacity="0.12" stroke="var(--feature-line)"/>
-                        <path d="M846.96 247.07 L846.96 128.01 L776.69 200.54 L776.69 319.60 Z" fill="var(--feature-body-side)" fill-opacity="0.055" stroke="var(--feature-line)"/>
-                        <path d="M111.04 230.87 L776.69 319.60 L776.69 200.54 L531.23 167.82 L531.23 249.93 L356.50 226.64 L356.50 144.53 L111.04 111.81 Z" fill="var(--feature-front)" fill-opacity="0.055" stroke="var(--feature-line)"/>
-                    <path d="M426.77 72 L356.50 144.53 M601.50 76.41 L531.23 148.94 M356.50 226.64 L531.23 249.93" fill="none" stroke="var(--feature-trench-edge)" stroke-width="1.2"/>
-                    </svg>
-                    <canvas class="process-figure-canvas" aria-hidden="true"></canvas>
-                </div>
-                <div class="process-hero-controls">
-                    <button class="process-motion-toggle focus-ring" type="button" hidden>Pause animation</button>
-                </div>
-            </figure>
 
         </section>
 
@@ -1182,14 +1136,12 @@
         const careerYears = now.getFullYear() - 2015 - (now.getMonth() < 3 ? 1 : 0);
         document.getElementById('years').textContent = careerYears + '+ years';
 
-        // --- Feature-scale process figures: the quiet hero etch and the process showcase ---
-        // options.stillWhenReduced: with reduced motion, draw the final state instead of the SVG fallback.
+        // --- Process visualization: illustrative etch and deposition figures ---
         // options.metrics: elements that show the replay's live measurements.
         function initProcessFigure(figure, options) {
             if (!figure) return;
             const stage = figure.querySelector('[data-process-stage]');
             const canvas = figure.querySelector('.process-figure-canvas');
-            const fallback = figure.querySelector('.process-figure-fallback');
             const button = figure.querySelector('.process-motion-toggle');
             const modeSelect = figure.querySelector('.process-mode-select');
             const modeCaption = figure.querySelector('.process-mode-caption-live');
@@ -1654,7 +1606,7 @@
                 const conformal = processMode === 'conformal';
                 const isotropic = processMode === 'isotropic';
                 const replaying = processMode === 'trench' && replay;
-                const still = options.stillWhenReduced && reducedMotion.matches;
+                const still = reducedMotion.matches;
                 const cycle = still ? ETCH_SECONDS : Math.max(0, elapsed - cycleStart) % PERIOD;
                 let progress = Math.min(1.0, cycle / ETCH_SECONDS);
                 let alpha = 1;
@@ -1798,26 +1750,18 @@
                     rafId = 0;
                     figure.classList.remove('is-animated');
                     button.hidden = true;
-                    if (options.stillWhenReduced) {
-                        // A still of the final state, with no moving particles.
-                        resetParticles();
-                        canvas.classList.add('is-ready');
-                        draw();
-                    } else {
-                        canvas.classList.remove('is-ready');
-                        if (fallback) fallback.classList.remove('is-hidden');
-                    }
+                    // A still of the final state, with no moving particles.
+                    resetParticles();
+                    canvas.classList.add('is-ready');
+                    draw();
                     return;
                 }
                 button.hidden = false;
                 button.textContent = userPaused ? 'Resume animation' : 'Pause animation';
-                if (userPaused) {
-                    canvas.classList.add('is-ready');
-                    if (fallback) fallback.classList.add('is-hidden');
-                }
+                if (userPaused) canvas.classList.add('is-ready');
                 if (shouldRun() && !running) {
                     running = true; previousFrame = 0;
-                    canvas.classList.add('is-ready'); if (fallback) fallback.classList.add('is-hidden');
+                    canvas.classList.add('is-ready');
                     rafId = requestAnimationFrame(frame);
                 } else if (!shouldRun()) {
                     running = false; previousFrame = 0;
@@ -1852,10 +1796,8 @@
             figure.classList.add('has-canvas');
             updateRunning();
         }
-        initProcessFigure(document.querySelector('#process-figure'), {});
         const showcaseFigure = document.querySelector('#process-showcase');
         initProcessFigure(showcaseFigure, {
-            stillWhenReduced: true,
             metrics: showcaseFigure && {
                 narrow: showcaseFigure.querySelector('[data-metric="narrow"]'),
                 wide: showcaseFigure.querySelector('[data-metric="wide"]'),

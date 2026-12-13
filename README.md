@@ -17,7 +17,7 @@ Features include:
 - Reduced-motion support.
 - Search and social-sharing metadata, plus structured person data.
 - A WebP portrait with a JPEG fallback.
-- A quiet anisotropic etch behind the hero, drawn on a 2D canvas with an orthographic projection. Its etch front slows as the trench deepens, the mask thins against a dashed line at its original top, and illustrative ion paths travel in straight lines and mark where they first meet the surface. The only control is pause and resume. A static SVG replaces it when the canvas is unavailable or reduced motion is requested, and it pauses outside the viewport and in hidden tabs.
+- A hero backdrop of a faint die grid that fades toward the edges, with a soft light slowly sweeping across it. It is pure CSS (a transform animation, no canvas), and the light holds still when reduced motion is requested.
 - A Process Visualization section (`#process`) with a two-trench etch at full size, live depth and mask-loss tiles, and a selector for the other illustrative modes: anisotropic etch, isotropic etch with undercut, and conformal deposition. With reduced motion it shows a still of the final state; without JavaScript the tiles still list the final values. The section card has no backdrop blur, because re-blurring behind a live canvas every frame halved the frame rate.
 - Navigation that highlights the section in view.
 - A print layout that expands every role history.
@@ -40,7 +40,7 @@ Features include:
 
 ## Preview locally
 
-The site uses plain HTML, CSS, and JavaScript. Tailwind CSS is precompiled into `tailwind.css`, icons are inline SVGs, fonts are self-hosted in `fonts/`, and the hero process surface is drawn on a 2D canvas with an inline SVG fallback. The process geometries are illustrative rather than solved process simulations; the conformal mode uses simplified corner joins, and the particle paths are drawn for illustration, not computed Monte Carlo transport. Nothing loads from an external service, so the site works offline.
+The site uses plain HTML, CSS, and JavaScript. Tailwind CSS is precompiled into `tailwind.css`, icons are inline SVGs, fonts are self-hosted in `fonts/`, the hero backdrop is pure CSS, and the Process Visualization figures are drawn on a 2D canvas. The process geometries are illustrative rather than solved process simulations; the conformal mode uses simplified corner joins, and the particle paths are drawn for illustration, not computed Monte Carlo transport. Nothing loads from an external service, so the site works offline.
 
 Clone the repository:
 
