@@ -174,15 +174,6 @@
             transform: translateY(0);
         }
 
-        #bg-canvas {
-            position: fixed;
-            top: 0; left: 0;
-            width: 100%; height: 100%;
-            z-index: -1;
-            opacity: 0.35;
-            pointer-events: none;
-        }
-
         .scroll-progress {
             position: fixed;
             top: 0; left: 0;
@@ -337,7 +328,47 @@
         #main-content section:not(#contact) h2 > span { font-size: 1rem; letter-spacing: 0; }
         .glass-card { border-radius: var(--card-radius); background: rgba(15,23,42,.75); }
         .glass-card:hover { transform: none; box-shadow: 0 8px 24px rgba(0,0,0,.12); border-color: rgba(56,189,248,.25); }
-        #bg-canvas { opacity: .28; }
+        .process-figure {
+            margin: 0 auto;
+            padding: clamp(1.25rem, 3.5vw, 2.5rem);
+            max-width: 1040px;
+            border-top: 1px solid rgba(56,189,248,.24);
+            border-bottom: 1px solid rgba(56,189,248,.16);
+        }
+        .process-figure-header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
+        .process-figure-label, .process-figure-title, .process-figure-note { margin: 0; }
+        .process-figure-label { color: var(--accent); font: 700 .65rem/1.5 'Roboto Mono', monospace; letter-spacing: .14em; }
+        .process-figure-title { color: var(--text-light); font-size: .875rem; font-weight: 500; }
+        .process-figure-stage { position: relative; overflow: hidden; width: 100%; aspect-ratio: 2.7 / 1; min-height: 190px; max-height: 340px; }
+        .process-figure-stage canvas, .process-figure-stage svg { display: block; width: 100%; height: 100%; }
+        .process-figure-stage canvas { position: absolute; inset: 0; opacity: 0; }
+        .process-figure-stage canvas.is-ready { opacity: var(--etch-opacity, 1); }
+        .process-figure-stage svg.is-hidden { opacity: 0; }
+        .process-figure-fallback {
+            --feature-mask-top: #8ea3b2; --feature-floor: #12516e; --feature-wall: #10405b;
+            --feature-mask-side: #586f80; --feature-body-side: #0d3047; --feature-front: #0c2b40;
+            --feature-line: rgba(125,211,252,.42); --feature-grid: rgba(125,211,252,.20); --feature-mask-grid: rgba(220,242,252,.26);
+        }
+        [data-theme="light"] .process-figure-fallback {
+            --feature-mask-top: #9bacb7; --feature-floor: #acd2e3; --feature-wall: #9bc4d6;
+            --feature-mask-side: #758b99; --feature-body-side: #a6c6d5; --feature-front: #b5d3e1;
+            --feature-line: rgba(3,105,161,.48); --feature-grid: rgba(3,105,161,.20); --feature-mask-grid: rgba(255,255,255,.35);
+        }
+        .process-figure-controls { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .5rem; }
+        .process-figure-note { color: var(--text-muted); font-size: .75rem; }
+        .process-motion-toggle { display: none; padding: .4rem .65rem; border: 1px solid rgba(148,163,184,.3); border-radius: .5rem; color: var(--text-muted); font-size: .7rem; transition: color var(--transition-fast), border-color var(--transition-fast); }
+        .process-figure.has-canvas .process-motion-toggle { display: inline-flex; }
+        .process-motion-toggle[hidden] { display: none !important; }
+        .process-motion-toggle:hover { color: var(--text-light); border-color: var(--primary); }
+        .process-motion-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+        [data-theme="light"] .process-figure { border-color: rgba(2,132,199,.24); }
+        [data-theme="light"] .process-motion-toggle { border-color: rgba(100,116,139,.35); }
+        [data-theme="light"] .process-figure-label, [data-theme="light"] .process-motion-toggle { color: #0369a1; }
+        @media (prefers-reduced-motion: reduce) {
+            #process-figure .process-figure-stage canvas { opacity: 0 !important; visibility: hidden !important; }
+            #process-figure .process-figure-stage svg { opacity: 1 !important; visibility: visible !important; }
+            #process-figure .process-motion-toggle { display: none !important; }
+        }
         .text-gradient { background-image: linear-gradient(120deg, #f1f5f9, #7dd3fc); }
         #header nav { gap: 2rem; }
         #header nav > * { margin-left: 0; }
@@ -400,6 +431,9 @@
             #header nav { gap: 1.5rem; }
         }
         @media (max-width: 767px) {
+            .process-figure-stage { aspect-ratio: 1.55 / 1; min-height: 180px; }
+            .process-figure-header, .process-figure-controls { align-items: flex-start; flex-direction: column; gap: .25rem; }
+            .process-figure-title { font-size: .8rem; }
             #home { min-height: auto; padding-block: 6.5rem 1.5rem; }
             .hero-layout { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
             .hero-title { font-size: clamp(2.5rem, 10vw, 4rem); }
@@ -499,9 +533,11 @@
         @media print {
             @page { margin: 1.5cm; }
             body { background: #fff !important; color: #0f172a !important; }
-            #bg-canvas, .scroll-progress, .skip-link, #header, #mobile-menu, #mobile-menu-overlay,
+            .process-figure, .scroll-progress, .skip-link, #header, #mobile-menu, #mobile-menu-overlay,
             .hero-actions, .experience-item > button, footer { display: none !important; }
             #home { min-height: 0; padding-block: 0 1rem; }
+            .process-figure { break-inside: avoid; padding-block: 1rem; }
+            .process-figure-stage { min-height: 150px; }
             main section:not(#home) { padding-block: 1.5rem; }
             .reveal { opacity: 1 !important; transform: none !important; }
             .text-gradient { background: none; -webkit-text-fill-color: currentColor; color: #0f172a; }
@@ -524,8 +560,6 @@
     <script>document.body.classList.remove('no-js');</script>
     <a href="#main-content" class="skip-link">Skip to main content</a>
     <div class="scroll-progress" id="scroll-bar" aria-hidden="true"></div>
-    <canvas id="bg-canvas" aria-hidden="true"></canvas>
-
     <!-- Header -->
     <header id="header" class="fixed top-0 left-0 right-0 z-50 transition-all duration-500 border-b border-transparent" role="banner">
         <div id="header-inner" class="container mx-auto px-6 py-5 flex justify-between items-center transition-all duration-500">
@@ -590,6 +624,35 @@
                 </figure>
             </div>
         </section>
+
+        <figure class="process-figure" id="process-figure" aria-labelledby="process-caption">
+            <figcaption class="process-figure-header" id="process-caption">
+                <span class="process-figure-label">FEATURE-SCALE PROCESS MODELING</span>
+                <span class="process-figure-title">Anisotropic Etching · Illustrative Geometry Evolution</span>
+            </figcaption>
+            <div class="process-figure-stage">
+                <svg class="process-figure-fallback" viewBox="0 0 960 340" role="img" aria-label="Illustrative orthographic mesh of a fully etched opening with stationary mask strips, vertical sidewalls, and a flat trench floor">
+                    <path d="M181.31 20.40 L426.77 53.12 L356.50 125.65 L111.04 92.93 Z" fill="var(--feature-mask-top)" stroke="var(--feature-line)"/>
+                    <path d="M426.77 154.11 L601.50 177.40 L531.23 249.93 L356.50 226.64 Z" fill="var(--feature-floor)" stroke="var(--feature-line)"/>
+                    <path d="M448.61 157.02 L378.34 229.55 M470.45 159.94 L400.18 232.46 M492.29 162.85 L422.02 235.37 M514.13 165.76 L443.87 238.29 M535.98 168.67 L465.71 241.20 M557.82 171.58 L487.55 244.11 M579.66 174.49 L509.39 247.02 M415.06 166.20 L589.79 189.49 M403.34 178.29 L578.08 201.58 M391.63 190.38 L566.37 213.67 M379.92 202.46 L554.66 225.76 M368.21 214.55 L542.94 237.84" fill="none" stroke="var(--feature-grid)" stroke-width=".8"/>
+                    <path d="M216.37 25.07 L146.10 97.60 M251.44 29.75 L181.17 102.28 M286.50 34.42 L216.24 106.95 M321.57 39.10 L251.30 111.62 M356.64 43.77 L286.37 116.30 M391.70 48.44 L321.43 120.97 M169.60 32.49 L415.06 65.21 M157.88 44.58 L403.34 77.29 M146.17 56.66 L391.63 89.38 M134.46 68.75 L379.92 101.47 M122.75 80.84 L368.21 113.56" fill="none" stroke="var(--feature-mask-grid)" stroke-width=".8"/>
+                    <path d="M426.77 72 L356.50 144.53 L356.50 226.64 L426.77 154.11 Z" fill="var(--feature-wall)" stroke="var(--feature-line)"/>
+                    <path d="M426.77 72 L356.50 144.53 L356.50 125.65 L426.77 53.12 Z" fill="var(--feature-mask-side)" stroke="var(--feature-line)"/>
+                    <path d="M356.50 144.53 L111.04 111.81 L111.04 92.93 L356.50 125.65 Z" fill="var(--feature-mask-side)" stroke="var(--feature-line)"/>
+                    <path d="M601.50 76.41 L846.96 109.13 L776.69 181.66 L531.23 148.94 Z" fill="var(--feature-mask-top)" stroke="var(--feature-line)"/>
+                    <path d="M636.57 81.08 L566.30 153.61 M671.63 85.76 L601.36 158.29 M706.70 90.43 L636.43 162.96 M741.76 95.11 L671.50 167.63 M776.83 99.78 L706.56 172.31 M811.90 104.45 L741.63 176.98 M589.79 88.50 L835.25 121.22 M578.08 100.59 L823.54 133.30 M566.37 112.67 L811.83 145.39 M554.66 124.76 L800.12 157.48 M542.94 136.85 L788.40 169.57" fill="none" stroke="var(--feature-mask-grid)" stroke-width=".8"/>
+                    <path d="M846.96 128.01 L776.69 200.54 L776.69 181.66 L846.96 109.13 Z" fill="var(--feature-mask-side)" stroke="var(--feature-line)"/>
+                    <path d="M776.69 200.54 L531.23 167.82 L531.23 148.94 L776.69 181.66 Z" fill="var(--feature-mask-side)" stroke="var(--feature-line)"/>
+                    <path d="M846.96 247.07 L846.96 128.01 L776.69 200.54 L776.69 319.60 Z" fill="var(--feature-body-side)" stroke="var(--feature-line)"/>
+                    <path d="M111.04 230.87 L776.69 319.60 L776.69 200.54 L531.23 167.82 L531.23 249.93 L356.50 226.64 L356.50 144.53 L111.04 111.81 Z" fill="var(--feature-front)" stroke="var(--feature-line)"/>
+                </svg>
+                <canvas class="process-figure-canvas" aria-hidden="true"></canvas>
+            </div>
+            <div class="process-figure-controls">
+                <p class="process-figure-note">Stationary masks · vertical sidewalls · linear depth in the exposed opening</p>
+                <button class="process-motion-toggle focus-ring" type="button" hidden>Pause animation</button>
+            </div>
+        </figure>
 
         <!-- About Section -->
         <section id="about" class="py-40 reveal" aria-labelledby="about-title">
@@ -1039,224 +1102,206 @@
         const careerYears = now.getFullYear() - 2015 - (now.getMonth() < 3 ? 1 : 0);
         document.getElementById('years').textContent = careerYears + '+ years';
 
-        // --- Level-set mesh background (2D canvas; skipped for reduced motion) ---
-        // A smooth, evolving scalar field deforms a regular grid along its gradient, like a
-        // simulation mesh adapting to an etch front. The zero level is drawn as the highlighted
-        // "interface" with marching squares.
-        (function initLevelSet() {
-            const canvas = document.querySelector('#bg-canvas');
-            if (!canvas) return;
-
+        // --- Feature-scale anisotropic etch figure ---
+        (function initProcessFigure() {
+            const figure = document.querySelector('#process-figure');
+            if (!figure) return;
+            const stage = figure.querySelector('.process-figure-stage');
+            const canvas = figure.querySelector('.process-figure-canvas');
+            const fallback = figure.querySelector('.process-figure-fallback');
+            const button = figure.querySelector('.process-motion-toggle');
+            const ctx = canvas && canvas.getContext('2d');
             const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-            const ctx = canvas.getContext('2d');
-            if (reducedMotion.matches || !ctx) {
-                canvas.remove();
-                return;
+            if (!stage || !canvas || !fallback || !button || !ctx || !('IntersectionObserver' in window)) return;
+
+            const ETCH_SECONDS = 8;
+            const HOLD_SECONDS = 2;
+            const CROSSFADE_SECONDS = 1.5;
+            const FADE_SECONDS = CROSSFADE_SECONDS / 2;
+            const PERIOD = ETCH_SECONDS + HOLD_SECONDS + CROSSFADE_SECONDS;
+            const X_EDGE = 4;
+            const OPENING = 1.05;
+            const MASK_EDGE = X_EDGE;
+            const MASK_HEIGHT = 0.23;
+            const BODY_DEPTH = 1.45;
+            const Y_FAR = 0;
+            const Y_NEAR = 2.35;
+            let width = 0, height = 0, dpr = 1, elapsed = 0, previousFrame = 0;
+            let running = false, inView = false, userPaused = false, rafId = 0;
+            let theme = document.documentElement.getAttribute('data-theme') || 'dark';
+            let viewCos = 1, viewSin = 0, pitchSin = 0, pitchCos = 1, viewScale = 1, viewCenterX = 0, viewCenterY = 0;
+
+            function projectX(x, y) {
+                return width * 0.5 + (x * viewCos - y * viewSin - viewCenterX) * viewScale;
             }
-
-            const CELL = 22;           // Field sample spacing in CSS pixels.
-            const MESH = 2;            // Mesh lines every MESH samples (44px).
-            const MARGIN = 3 * CELL;   // Sample beyond the edges so displaced lines never leave gaps.
-            const GAIN = 1400;         // Displacement in pixels per unit field change per sample.
-            const MAX_SHIFT = 0.42 * MESH * CELL;  // Keeps neighboring lines from crossing.
-            // Moving bumps: [amplitude, x speed, y speed, x phase, y phase, radius].
-            const BUMPS = [
-                [ 1.00, 0.050, 0.070, 0.0, 1.3, 0.34],
-                [-0.85, 0.060, 0.045, 2.1, 0.4, 0.30],
-                [ 0.75, 0.040, 0.065, 4.2, 2.6, 0.26],
-                [-0.70, 0.070, 0.035, 1.0, 4.9, 0.32],
-                [ 0.60, 0.035, 0.055, 5.3, 3.4, 0.24]
-            ];
-
-            let width = 0, height = 0, cols = 0, rows = 0, field = null;
-            let colFactors = new Float32Array(0), rowFactors = new Float32Array(0);
-            let mouseX = -1, mouseY = -1, probeX = -1, probeY = -1, probeAmp = 0;
-            let running = false, last = 0;
+            function projectY(x, y, z) {
+                return height * 0.5 + ((x * viewSin + y * viewCos) * pitchSin - z * pitchCos - viewCenterY) * viewScale;
+            }
+            function move(x, y, z) {
+                ctx.moveTo(projectX(x, y), projectY(x, y, z));
+            }
+            function line(x, y, z) {
+                ctx.lineTo(projectX(x, y), projectY(x, y, z));
+            }
+            function quad(x1, y1, z1, x2, y2, z2, x3, y3, z3, x4, y4, z4, fill, stroke, lineWidth) {
+                ctx.beginPath();
+                move(x1, y1, z1); line(x2, y2, z2); line(x3, y3, z3); line(x4, y4, z4); ctx.closePath();
+                ctx.fillStyle = fill;
+                ctx.fill();
+                if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth || 1; ctx.stroke(); }
+            }
+            function drawGrid(x1, x2, y1, y2, z, nx, ny, color) {
+                ctx.beginPath();
+                for (let i = 1; i < nx; i++) {
+                    const x = x1 + (x2 - x1) * i / nx;
+                    move(x, y1, z); line(x, y2, z);
+                }
+                for (let j = 1; j < ny; j++) {
+                    const y = y1 + (y2 - y1) * j / ny;
+                    move(x1, y, z); line(x2, y, z);
+                }
+                ctx.strokeStyle = color; ctx.lineWidth = 0.8; ctx.stroke();
+            }
 
             function resize() {
-                const dpr = Math.min(window.devicePixelRatio || 1, 2);
-                width = window.innerWidth;
-                height = window.innerHeight;
-                canvas.width = Math.round(width * dpr);
-                canvas.height = Math.round(height * dpr);
+                const box = stage.getBoundingClientRect();
+                width = box.width;
+                height = box.height;
+                dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth < 600 ? 1.25 : 1.6);
+                canvas.width = Math.max(1, Math.round(width * dpr));
+                canvas.height = Math.max(1, Math.round(height * dpr));
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-                cols = Math.ceil((width + 2 * MARGIN) / CELL) + 1;
-                rows = Math.ceil((height + 2 * MARGIN) / CELL) + 1;
-                field = new Float32Array(cols * rows);
+                draw();
             }
 
-            // Each Gaussian bump is separable, exp(k(dx² + dy²)) = exp(k·dx²)·exp(k·dy²), and so is the
-            // background ripple, so per-row and per-column factors are computed once and multiplied per sample.
-            function sample(t) {
-                const scale = Math.max(width, height);
-                const bumps = BUMPS.map(([a, sx, sy, px, py, r]) => [
-                    a,
-                    width * (0.5 + 0.42 * Math.sin(t * sx + px)),
-                    height * (0.5 + 0.42 * Math.sin(t * sy + py)),
-                    -1 / ((r * scale) ** 2)
-                ]);
-                // The cursor acts like a slow etch probe that eases toward the pointer.
-                if (probeAmp > 0.01) bumps.push([-0.55 * probeAmp, probeX, probeY, -1 / ((0.09 * scale) ** 2)]);
-                const n = bumps.length;
-                if (colFactors.length !== cols * (n + 1)) colFactors = new Float32Array(cols * (n + 1));
-                if (rowFactors.length !== rows * (n + 1)) rowFactors = new Float32Array(rows * (n + 1));
-                for (let i = 0; i < cols; i++) {
-                    const x = i * CELL - MARGIN;
-                    colFactors[i * (n + 1)] = 0.12 * Math.sin(x / scale * 9 + t * 0.12);
-                    for (let b = 0; b < n; b++) {
-                        const dx = x - bumps[b][1];
-                        colFactors[i * (n + 1) + b + 1] = bumps[b][0] * Math.exp(dx * dx * bumps[b][3]);
-                    }
-                }
-                for (let j = 0; j < rows; j++) {
-                    const y = j * CELL - MARGIN;
-                    rowFactors[j * (n + 1)] = Math.cos(y / scale * 7 - t * 0.09);
-                    for (let b = 0; b < n; b++) {
-                        const dy = y - bumps[b][2];
-                        rowFactors[j * (n + 1) + b + 1] = Math.exp(dy * dy * bumps[b][3]);
-                    }
-                }
-                for (let j = 0; j < rows; j++) {
-                    const ro = j * (n + 1);
-                    for (let i = 0; i < cols; i++) {
-                        const co = i * (n + 1);
-                        let v = colFactors[co] * rowFactors[ro];
-                        for (let b = 1; b <= n; b++) v += colFactors[co + b] * rowFactors[ro + b];
-                        field[j * cols + i] = v;
-                    }
-                }
-            }
-
-            // Adds the marching-squares segments for one level to the current path.
-            function contour(level) {
-                for (let j = 0; j < rows - 1; j++) {
-                    const y0 = j * CELL - MARGIN, y1 = y0 + CELL;
-                    for (let i = 0; i < cols - 1; i++) {
-                        const k = j * cols + i;
-                        const a = field[k] - level, b = field[k + 1] - level;
-                        const c = field[k + cols + 1] - level, d = field[k + cols] - level;
-                        const idx = (a > 0 ? 8 : 0) | (b > 0 ? 4 : 0) | (c > 0 ? 2 : 0) | (d > 0 ? 1 : 0);
-                        if (idx === 0 || idx === 15) continue;
-                        const x0 = i * CELL - MARGIN, x1 = x0 + CELL;
-                        // Edge crossings: top, right, bottom, left.
-                        const tx = x0 + CELL * a / (a - b), ry = y0 + CELL * b / (b - c);
-                        const bx = x0 + CELL * d / (d - c), ly = y0 + CELL * a / (a - d);
-                        switch (idx) {
-                            case 1: case 14: ctx.moveTo(x0, ly); ctx.lineTo(bx, y1); break;
-                            case 2: case 13: ctx.moveTo(bx, y1); ctx.lineTo(x1, ry); break;
-                            case 3: case 12: ctx.moveTo(x0, ly); ctx.lineTo(x1, ry); break;
-                            case 4: case 11: ctx.moveTo(tx, y0); ctx.lineTo(x1, ry); break;
-                            case 6: case 9:  ctx.moveTo(tx, y0); ctx.lineTo(bx, y1); break;
-                            case 7: case 8:  ctx.moveTo(x0, ly); ctx.lineTo(tx, y0); break;
-                            case 5: ctx.moveTo(x0, ly); ctx.lineTo(tx, y0); ctx.moveTo(bx, y1); ctx.lineTo(x1, ry); break;
-                            case 10: ctx.moveTo(tx, y0); ctx.lineTo(x1, ry); ctx.moveTo(x0, ly); ctx.lineTo(bx, y1); break;
+            function draw() {
+                if (!width || !height) return;
+                const yaw = 0.32 + Math.sin(elapsed * 0.16) * 0.025;
+                const pitch = 0.38;
+                viewCos = Math.cos(yaw); viewSin = Math.sin(yaw);
+                pitchSin = Math.sin(pitch); pitchCos = Math.cos(pitch);
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                for (let ix = -1; ix <= 1; ix += 2) {
+                    const x = ix * X_EDGE;
+                    for (let iy = 0; iy <= 1; iy++) {
+                        const y = iy ? Y_NEAR : Y_FAR;
+                        for (let iz = 0; iz <= 1; iz++) {
+                            const z = iz ? MASK_HEIGHT : -BODY_DEPTH;
+                            const px = x * viewCos - y * viewSin;
+                            const py = (x * viewSin + y * viewCos) * pitchSin - z * pitchCos;
+                            minX = Math.min(minX, px); maxX = Math.max(maxX, px);
+                            minY = Math.min(minY, py); maxY = Math.max(maxY, py);
                         }
                     }
                 }
-            }
+                viewCenterX = (minX + maxX) / 2; viewCenterY = (minY + maxY) / 2;
+                viewScale = Math.min(width / (maxX - minX), height / (maxY - minY)) * 0.88;
 
-            // Adds the grid to the current path, each node pushed along the field gradient.
-            function mesh() {
-                const mc = Math.floor((cols - 2) / MESH), mr = Math.floor((rows - 2) / MESH);
-                const nx = new Float32Array(mc * mr), ny = new Float32Array(mc * mr);
-                for (let q = 0; q < mr; q++) {
-                    const j = 1 + q * MESH;
-                    for (let p = 0; p < mc; p++) {
-                        const i = 1 + p * MESH, k = j * cols + i;
-                        let dx = (field[k + 1] - field[k - 1]) * GAIN / 2;
-                        let dy = (field[k + cols] - field[k - cols]) * GAIN / 2;
-                        const len = Math.hypot(dx, dy);
-                        if (len > MAX_SHIFT) { dx *= MAX_SHIFT / len; dy *= MAX_SHIFT / len; }
-                        nx[q * mc + p] = i * CELL - MARGIN + dx;
-                        ny[q * mc + p] = j * CELL - MARGIN + dy;
-                    }
+                const light = theme === 'light';
+                const ink = light ? 'rgba(3, 105, 161, .48)' : 'rgba(125, 211, 252, .42)';
+                const fine = light ? 'rgba(3, 105, 161, .20)' : 'rgba(125, 211, 252, .20)';
+                const floorFill = light ? '#acd2e3' : '#12516e';
+                const maskTop = light ? '#9bacb7' : '#8ea3b2';
+                const maskSide = light ? '#758b99' : '#586f80';
+                const cycle = elapsed % PERIOD;
+                let depth = Math.min(1.0, cycle / ETCH_SECONDS);
+                let alpha = 1;
+                if (cycle >= ETCH_SECONDS + HOLD_SECONDS) {
+                    const transition = cycle - ETCH_SECONDS - HOLD_SECONDS;
+                    if (transition < FADE_SECONDS) alpha = 1 - transition / FADE_SECONDS;
+                    else { depth = 0; alpha = (transition - FADE_SECONDS) / FADE_SECONDS; }
                 }
-                for (let q = 0; q < mr; q++) curve(nx, ny, q * mc, 1, mc);
-                for (let p = 0; p < mc; p++) curve(nx, ny, p, mc, mr);
-            }
-
-            // Smooth line through nodes: quadratic segments between midpoints, with nodes as control points.
-            function curve(xs, ys, start, stride, count) {
-                ctx.moveTo(xs[start], ys[start]);
-                for (let n = 1; n < count - 1; n++) {
-                    const k = start + n * stride, k2 = k + stride;
-                    ctx.quadraticCurveTo(xs[k], ys[k], (xs[k] + xs[k2]) / 2, (ys[k] + ys[k2]) / 2);
-                }
-                const end = start + (count - 1) * stride;
-                ctx.lineTo(xs[end], ys[end]);
-            }
-
-            function draw(t) {
-                if (mouseX >= 0) {
-                    probeX = probeX < 0 ? mouseX : probeX + (mouseX - probeX) * 0.08;
-                    probeY = probeY < 0 ? mouseY : probeY + (mouseY - probeY) * 0.08;
-                    probeAmp += (1 - probeAmp) * 0.05;
-                } else {
-                    probeAmp *= 0.95;
-                }
-                sample(t);
-
-                const light = document.documentElement.getAttribute('data-theme') === 'light';
                 ctx.clearRect(0, 0, width, height);
-                ctx.lineWidth = 1;
-                ctx.strokeStyle = light ? 'rgba(2, 132, 199, 0.28)' : 'rgba(56, 189, 248, 0.24)';
-                ctx.beginPath();
-                mesh();
-                ctx.stroke();
+                canvas.style.setProperty('--etch-opacity', String(Math.max(0, Math.min(1, alpha))));
 
-                ctx.lineWidth = 1.8;
-                ctx.strokeStyle = light ? 'rgba(124, 58, 237, 0.45)' : 'rgba(167, 139, 250, 0.55)';
+                // Far shoulder masks and exposed trench floor are the first visible top faces.
+                quad(-MASK_EDGE, Y_FAR, MASK_HEIGHT, -OPENING, Y_FAR, MASK_HEIGHT, -OPENING, Y_NEAR, MASK_HEIGHT, -MASK_EDGE, Y_NEAR, MASK_HEIGHT, maskTop, ink, 1);
+                quad(-OPENING, Y_FAR, -depth, OPENING, Y_FAR, -depth, OPENING, Y_NEAR, -depth, -OPENING, Y_NEAR, -depth, floorFill, ink, 1);
+                drawGrid(-OPENING, OPENING, Y_FAR, Y_NEAR, -depth, 8, 6, fine);
+                drawGrid(-MASK_EDGE, -OPENING, Y_FAR, Y_NEAR, MASK_HEIGHT, 7, 6, light ? 'rgba(255,255,255,.35)' : 'rgba(220,242,252,.26)');
+
+                // The left trench wall faces the camera; the opposite inner wall is occluded.
+                quad(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, -OPENING, Y_NEAR, -depth, -OPENING, Y_FAR, -depth,
+                    light ? '#9bc4d6' : '#10405b', ink, 1);
+
+                // Camera-facing mask lips and the visible outer +X edge.
+                quad(-OPENING, Y_FAR, 0, -OPENING, Y_NEAR, 0, -OPENING, Y_NEAR, MASK_HEIGHT, -OPENING, Y_FAR, MASK_HEIGHT, maskSide, ink, 1);
+                quad(-OPENING, Y_NEAR, 0, -MASK_EDGE, Y_NEAR, 0, -MASK_EDGE, Y_NEAR, MASK_HEIGHT, -OPENING, Y_NEAR, MASK_HEIGHT, maskSide, ink, 1);
+                quad(OPENING, Y_FAR, MASK_HEIGHT, MASK_EDGE, Y_FAR, MASK_HEIGHT, MASK_EDGE, Y_NEAR, MASK_HEIGHT, OPENING, Y_NEAR, MASK_HEIGHT, maskTop, ink, 1);
+                drawGrid(OPENING, MASK_EDGE, Y_FAR, Y_NEAR, MASK_HEIGHT, 7, 6, light ? 'rgba(255,255,255,.35)' : 'rgba(220,242,252,.26)');
+                quad(MASK_EDGE, Y_FAR, 0, MASK_EDGE, Y_NEAR, 0, MASK_EDGE, Y_NEAR, MASK_HEIGHT, MASK_EDGE, Y_FAR, MASK_HEIGHT, maskSide, ink, 1);
+                quad(MASK_EDGE, Y_NEAR, 0, OPENING, Y_NEAR, 0, OPENING, Y_NEAR, MASK_HEIGHT, MASK_EDGE, Y_NEAR, MASK_HEIGHT, maskSide, ink, 1);
+
+                // Right exterior is camera-facing; the front cross-section is painted last to seal seams.
+                quad(X_EDGE, Y_FAR, -BODY_DEPTH, X_EDGE, Y_FAR, 0, X_EDGE, Y_NEAR, 0, X_EDGE, Y_NEAR, -BODY_DEPTH,
+                    light ? '#a6c6d5' : '#0d3047', ink, 1);
                 ctx.beginPath();
-                contour(0);
-                ctx.stroke();
+                move(-X_EDGE, Y_NEAR, -BODY_DEPTH); line(X_EDGE, Y_NEAR, -BODY_DEPTH);
+                line(X_EDGE, Y_NEAR, 0); line(OPENING, Y_NEAR, 0); line(OPENING, Y_NEAR, -depth);
+                line(-OPENING, Y_NEAR, -depth); line(-OPENING, Y_NEAR, 0); line(-X_EDGE, Y_NEAR, 0); ctx.closePath();
+                ctx.fillStyle = light ? '#b5d3e1' : '#0c2b40'; ctx.fill();
+                ctx.strokeStyle = ink; ctx.lineWidth = 1; ctx.stroke();
             }
 
+            function shouldRun() { return inView && !document.hidden && !userPaused && !reducedMotion.matches; }
             function frame(now) {
+                rafId = 0;
                 if (!running) return;
-                // About 24 fps is plenty for slow, faint motion.
-                if (now - last >= 42) {
-                    last = now;
-                    draw(now / 1000);
+                if (!previousFrame) previousFrame = now;
+                const delta = (now - previousFrame) / 1000;
+                previousFrame = now;
+                elapsed += delta;
+                draw();
+                if (shouldRun()) rafId = requestAnimationFrame(frame);
+                else { running = false; previousFrame = 0; }
+            }
+            function updateRunning() {
+                if (reducedMotion.matches) {
+                    running = false; previousFrame = 0;
+                    if (rafId) cancelAnimationFrame(rafId);
+                    rafId = 0;
+                    canvas.classList.remove('is-ready'); fallback.classList.remove('is-hidden');
+                    button.hidden = true;
+                    return;
                 }
-                requestAnimationFrame(frame);
+                button.hidden = false;
+                button.textContent = userPaused ? 'Resume animation' : 'Pause animation';
+                if (userPaused) {
+                    canvas.classList.add('is-ready');
+                    fallback.classList.add('is-hidden');
+                }
+                if (shouldRun() && !running) {
+                    running = true; previousFrame = 0;
+                    canvas.classList.add('is-ready'); fallback.classList.add('is-hidden');
+                    rafId = requestAnimationFrame(frame);
+                } else if (!shouldRun()) {
+                    running = false; previousFrame = 0;
+                    if (rafId) cancelAnimationFrame(rafId);
+                    rafId = 0;
+                }
             }
 
-            function setRunning(next) {
-                if (next === running) return;
-                running = next;
-                if (running) requestAnimationFrame(frame);
-            }
-
-            if (window.matchMedia('(pointer: fine)').matches) {
-                window.addEventListener('mousemove', (e) => {
-                    mouseX = e.clientX;
-                    mouseY = e.clientY;
-                }, { passive: true });
-                document.documentElement.addEventListener('mouseleave', () => { mouseX = mouseY = -1; });
-            }
-
-            let resizeTimeout;
-            window.addEventListener('resize', () => {
-                clearTimeout(resizeTimeout);
-                resizeTimeout = setTimeout(() => { resize(); draw(performance.now() / 1000); }, 100);
-            }, { passive: true });
-
-            document.addEventListener('visibilitychange', () => setRunning(!document.hidden));
-            reducedMotion.addEventListener('change', (e) => {
-                if (e.matches) { setRunning(false); canvas.remove(); }
+            button.addEventListener('click', () => {
+                userPaused = !userPaused;
+                updateRunning();
             });
-
-            // Start after first paint so the background never delays the page content.
-            const start = () => {
-                resize();
-                draw(performance.now() / 1000);
-                setRunning(!document.hidden);
-            };
-            if ('requestIdleCallback' in window) {
-                requestIdleCallback(start, { timeout: 500 });
-            } else {
-                setTimeout(start, 0);
-            }
+            const intersection = new IntersectionObserver((entries) => {
+                inView = entries[0].isIntersecting;
+                updateRunning();
+            }, { threshold: 0.05 });
+            intersection.observe(stage);
+            document.addEventListener('visibilitychange', updateRunning);
+            reducedMotion.addEventListener('change', updateRunning);
+            const themeObserver = new MutationObserver(() => {
+                theme = document.documentElement.getAttribute('data-theme') || 'dark';
+                draw();
+            });
+            themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+            if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage);
+            else window.addEventListener('resize', resize, { passive: true });
+            resize();
+            figure.classList.add('has-canvas');
+            updateRunning();
         })();
     </script>
 </body>
