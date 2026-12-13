@@ -17,7 +17,7 @@ Features include:
 - Reduced-motion support.
 - Search and social-sharing metadata, plus structured person data.
 - A WebP portrait with a JPEG fallback.
-- A hero-only feature-scale process surface with an orthographic 2D canvas renderer. Desktop visitors can select anisotropic etching, isotropic etching with sampled undercut, or conformal film growth over a fixed channel. A static anisotropic SVG remains available when the canvas is unavailable, on narrow screens, or when reduced motion is requested; the animation pauses outside the hero and in hidden tabs.
+- A hero-only feature-scale process surface with an orthographic 2D canvas renderer. Visitors on desktop and mobile can select anisotropic etching, isotropic etching with sampled undercut, or conformal film growth over a fixed channel. Etch fronts slow as the feature deepens. Illustrative particle paths (near-vertical ions, wide-angle neutrals or precursors) travel in straight lines and mark where they first meet the surface, so the mask and sidewalls visibly shadow the trench. A static anisotropic SVG remains available when the canvas is unavailable or when reduced motion is requested; the animation pauses outside the hero and in hidden tabs.
 - Navigation that highlights the section in view.
 - A print layout that expands every role history.
 
@@ -39,7 +39,7 @@ Features include:
 
 ## Preview locally
 
-The site uses plain HTML, CSS, and JavaScript. Tailwind CSS is precompiled into `tailwind.css`, icons are inline SVGs, fonts are self-hosted in `fonts/`, and the hero process surface is drawn on a 2D canvas with an inline SVG fallback. The process geometries are illustrative rather than solved process simulations; the conformal mode uses simplified corner joins. Nothing loads from an external service, so the site works offline.
+The site uses plain HTML, CSS, and JavaScript. Tailwind CSS is precompiled into `tailwind.css`, icons are inline SVGs, fonts are self-hosted in `fonts/`, and the hero process surface is drawn on a 2D canvas with an inline SVG fallback. The process geometries are illustrative rather than solved process simulations; the conformal mode uses simplified corner joins, and the particle paths are drawn for illustration, not computed Monte Carlo transport. Nothing loads from an external service, so the site works offline.
 
 Clone the repository:
 

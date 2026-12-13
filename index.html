@@ -365,7 +365,7 @@
         .process-motion-toggle:focus-visible, .process-mode-select:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
         [data-theme="light"] .process-motion-toggle, [data-theme="light"] .process-mode-select { border-color: rgba(100,116,139,.45); color: #0369a1; background: rgba(248,250,252,.72); }
         [data-theme="light"] .process-hero-caption { color: #475569; }
-        @media (prefers-reduced-motion: reduce), (max-width: 767px) {
+        @media (prefers-reduced-motion: reduce) {
             #process-figure .process-hero-stage canvas { opacity: 0 !important; visibility: hidden !important; }
             #process-figure .process-hero-stage svg { opacity: 1 !important; visibility: visible !important; }
             #process-figure .process-motion-toggle, #process-figure .process-mode-select { display: none !important; }
@@ -434,14 +434,14 @@
             #header nav { gap: 1.5rem; }
         }
         @media (max-width: 767px) {
-            #home { min-height: auto; padding-block: 6.5rem 8.25rem; }
+            #home { min-height: auto; padding-block: 6.5rem 11rem; }
             .process-hero-stage {
-                width: min(110%, 34rem); left: 50%; bottom: 0; transform: translateX(-50%); opacity: .82;
+                width: min(110%, 34rem); left: 50%; bottom: 3rem; transform: translateX(-50%); opacity: .9;
                 -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 88%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 10%, rgba(0,0,0,.22) 20%, rgba(0,0,0,.76) 32%, #000 50%, rgba(0,0,0,.76) 68%, rgba(0,0,0,.22) 80%, transparent 90%, transparent 100%);
                 mask-image: linear-gradient(to bottom, transparent 0%, #000 16%, #000 88%, transparent 100%), linear-gradient(to right, transparent 0%, transparent 10%, rgba(0,0,0,.22) 20%, rgba(0,0,0,.76) 32%, #000 50%, rgba(0,0,0,.76) 68%, rgba(0,0,0,.22) 80%, transparent 90%, transparent 100%);
             }
-            .process-hero-caption { left: 1.5rem; bottom: .25rem; }
-            .process-hero-controls { right: 1.5rem; bottom: .05rem; }
+            .process-hero-caption { left: 0; right: 0; bottom: .35rem; text-align: center; }
+            .process-hero-controls { left: 0; right: 0; bottom: 1.6rem; justify-content: center; }
             .hero-layout { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
             .hero-title { font-size: clamp(2.5rem, 10vw, 4rem); }
             .hero-portrait { max-width: 260px; width: 100%; justify-self: center; }
@@ -1149,6 +1149,18 @@
             const WALL_SEGMENTS = 10;
             const Y_FAR = 0;
             const Y_NEAR = 2.35;
+            // P2: illustrative particle paths (straight lines, first-hit only; not Monte Carlo results).
+            const MAX_PARTICLES = 24;
+            const SOURCE_Z = MASK_HEIGHT + 0.95;
+            const PARTICLE_SPEED = 2.8;
+            const TRAIL = 0.34;
+            const IMPACT_SECONDS = 0.5;
+            const MAX_PROFILE_SEGMENTS = 64;
+            const profile = new Float32Array(MAX_PROFILE_SEGMENTS * 4);
+            let profileCount = 0;
+            const pX = new Float32Array(MAX_PARTICLES), pY = new Float32Array(MAX_PARTICLES), pZ = new Float32Array(MAX_PARTICLES);
+            const pDX = new Float32Array(MAX_PARTICLES), pDZ = new Float32Array(MAX_PARTICLES), pTimer = new Float32Array(MAX_PARTICLES);
+            const pState = new Uint8Array(MAX_PARTICLES); // 0 waiting, 1 flying, 2 impact
             let width = 0, height = 0, dpr = 1, elapsed = 0, previousFrame = 0;
             let running = false, inView = false, userPaused = false, rafId = 0;
             let processMode = modeSelect.value || 'anisotropic';
@@ -1277,6 +1289,120 @@
                 ctx.stroke();
             }
 
+            // The current surface cross-section (x, z) as line segments, matching what is drawn.
+            function addSegment(x1, z1, x2, z2) {
+                if (profileCount >= MAX_PROFILE_SEGMENTS) return;
+                const i = profileCount++ * 4;
+                profile[i] = x1; profile[i + 1] = z1; profile[i + 2] = x2; profile[i + 3] = z2;
+            }
+            function addMirrored(x1, z1, x2, z2) { addSegment(x1, z1, x2, z2); addSegment(-x1, z1, -x2, z2); }
+            function buildProfile(mode, depth, radius, thickness) {
+                profileCount = 0;
+                if (mode === 'conformal') {
+                    const top = MASK_HEIGHT + thickness, wallX = OPENING - thickness, floorZ = -DEPOSITION_CHANNEL_DEPTH + thickness;
+                    addMirrored(-MASK_EDGE, top, -wallX, top);
+                    addMirrored(-wallX, top, -wallX, floorZ);
+                    addSegment(-wallX, floorZ, wallX, floorZ);
+                    return;
+                }
+                addMirrored(-MASK_EDGE, MASK_HEIGHT, -OPENING, MASK_HEIGHT);
+                addMirrored(-OPENING, MASK_HEIGHT, -OPENING, 0);
+                if (mode === 'isotropic') {
+                    if (radius <= 0.01) { addSegment(-OPENING, 0, OPENING, 0); return; }
+                    addMirrored(-OPENING, 0, -OPENING - radius, 0); // mask underside exposed by the undercut
+                    for (let i = 0; i < WALL_SEGMENTS; i++) {
+                        const a0 = i * Math.PI / (2 * WALL_SEGMENTS), a1 = (i + 1) * Math.PI / (2 * WALL_SEGMENTS);
+                        addMirrored(-OPENING - radius * Math.sin(a0), -radius * Math.cos(a0), -OPENING - radius * Math.sin(a1), -radius * Math.cos(a1));
+                    }
+                    addSegment(-OPENING, -radius, OPENING, -radius);
+                    return;
+                }
+                if (depth > 0.001) addMirrored(-OPENING, 0, -OPENING, -depth);
+                addSegment(-OPENING, -depth, OPENING, -depth);
+            }
+            // Fraction t along (x0,z0)->(x1,z1) of the first surface crossing, or -1.
+            function firstHit(x0, z0, x1, z1) {
+                const rx = x1 - x0, rz = z1 - z0;
+                let best = -1;
+                for (let k = 0; k < profileCount; k++) {
+                    const i = k * 4, ax = profile[i], az = profile[i + 1];
+                    const sx = profile[i + 2] - ax, sz = profile[i + 3] - az;
+                    const denom = rx * sz - rz * sx;
+                    if (Math.abs(denom) < 1e-9) continue;
+                    const qx = ax - x0, qz = az - z0;
+                    const t = (qx * sz - qz * sx) / denom, u = (qx * rz - qz * rx) / denom;
+                    if (t >= 0 && t <= 1 && u >= 0 && u <= 1 && (best < 0 || t < best)) best = t;
+                }
+                return best;
+            }
+            function resetParticles() {
+                for (let i = 0; i < MAX_PARTICLES; i++) { pState[i] = 0; pTimer[i] = Math.random() * 0.8; }
+            }
+            function spawnParticle(i) {
+                // Ions are nearly vertical; neutrals and precursors arrive over a wide range of angles.
+                let angle;
+                if (processMode === 'anisotropic') angle = (Math.random() + Math.random() + Math.random() - 1.5) * 0.1;
+                else angle = (Math.random() * 2 - 1) * (processMode === 'isotropic' ? 0.95 : 0.75);
+                const dx = Math.sin(angle), dz = -Math.cos(angle);
+                const aimX = Math.random() < 0.55 ? (Math.random() * 2 - 1) * OPENING * 1.15 : (Math.random() * 2 - 1) * MASK_EDGE * 0.92;
+                pDX[i] = dx; pDZ[i] = dz;
+                pX[i] = aimX + dx / dz * (SOURCE_Z - MASK_HEIGHT);
+                pZ[i] = SOURCE_Z;
+                pY[i] = Y_FAR + 0.25 + Math.random() * (Y_NEAR - Y_FAR - 0.5);
+                pState[i] = 1; pTimer[i] = 0;
+            }
+            function updateParticles(dt, active, budget) {
+                for (let i = 0; i < MAX_PARTICLES; i++) {
+                    if (pState[i] === 0) {
+                        pTimer[i] -= dt;
+                        if (active && i < budget && pTimer[i] <= 0) spawnParticle(i);
+                    } else if (pState[i] === 1) {
+                        const step = PARTICLE_SPEED * dt;
+                        const nx = pX[i] + pDX[i] * step, nz = pZ[i] + pDZ[i] * step;
+                        const t = firstHit(pX[i], pZ[i], nx, nz);
+                        if (t >= 0) {
+                            pX[i] += (nx - pX[i]) * t; pZ[i] += (nz - pZ[i]) * t;
+                            pState[i] = 2; pTimer[i] = 0;
+                        } else if (Math.abs(nx) > X_EDGE || nz < -BODY_DEPTH) {
+                            pState[i] = 0; pTimer[i] = Math.random() * 0.4;
+                        } else { pX[i] = nx; pZ[i] = nz; }
+                    } else {
+                        pTimer[i] += dt;
+                        if (pTimer[i] > IMPACT_SECONDS) { pState[i] = 0; pTimer[i] = Math.random() * 0.5; }
+                    }
+                }
+            }
+            function drawParticles(light) {
+                const color = processMode === 'anisotropic'
+                    ? (light ? '3, 105, 161' : '186, 230, 253')
+                    : processMode === 'isotropic' ? (light ? '15, 118, 110' : '153, 246, 228') : (light ? '109, 40, 217' : '221, 214, 254');
+                ctx.save();
+                ctx.lineCap = 'round';
+                for (let pass = 0; pass < 2; pass++) {
+                    // Faint full trail, then a brighter head segment.
+                    const length = pass ? TRAIL * 0.35 : TRAIL;
+                    ctx.beginPath();
+                    for (let i = 0; i < MAX_PARTICLES; i++) {
+                        if (pState[i] !== 1) continue;
+                        move(pX[i] - pDX[i] * length, pY[i], pZ[i] - pDZ[i] * length);
+                        line(pX[i], pY[i], pZ[i]);
+                    }
+                    ctx.strokeStyle = 'rgba(' + color + (pass ? ', .85)' : ', .22)');
+                    ctx.lineWidth = pass ? 1.4 : 1;
+                    ctx.stroke();
+                }
+                for (let i = 0; i < MAX_PARTICLES; i++) {
+                    if (pState[i] !== 2) continue;
+                    const age = pTimer[i] / IMPACT_SECONDS;
+                    ctx.beginPath();
+                    ctx.arc(projectX(pX[i], pY[i]), projectY(pX[i], pY[i], pZ[i]), 1.2 + age * 3.2, 0, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(' + color + ', ' + (0.75 * (1 - age)).toFixed(3) + ')';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
             function resize() {
                 const box = stage.getBoundingClientRect();
                 width = box.width;
@@ -1289,7 +1415,7 @@
                 updateRunning();
             }
 
-            function draw() {
+            function draw(dt) {
                 if (!width || !height) return;
                 const yaw = 0.32 + Math.sin(elapsed * 0.16) * 0.025;
                 const pitch = 0.38;
@@ -1331,9 +1457,15 @@
                     if (transition < FADE_SECONDS) alpha = 1 - transition / FADE_SECONDS;
                     else { progress = 0; alpha = (transition - FADE_SECONDS) / FADE_SECONDS; }
                 }
-                const radius = isotropic ? progress : 0;
+                // Etch fronts slow as the feature deepens (fewer ions and radicals reach the bottom);
+                // deposition grows at a steady rate. Both stay monotonic within a cycle.
+                const etchFront = 1 - Math.pow(1 - progress, 1.8);
+                const radius = isotropic ? 1 - Math.pow(1 - progress, 1.4) : 0;
                 const filmThickness = conformal ? MAX_FILM_THICKNESS * progress : 0;
-                const depth = conformal ? DEPOSITION_CHANNEL_DEPTH : progress;
+                const depth = conformal ? DEPOSITION_CHANNEL_DEPTH : etchFront;
+                buildProfile(processMode, depth, radius, filmThickness);
+                if (cycle >= ETCH_SECONDS + HOLD_SECONDS + FADE_SECONDS) resetParticles();
+                else if (dt) updateParticles(Math.min(dt, 0.05), cycle < ETCH_SECONDS, compactViewport.matches ? 12 : MAX_PARTICLES);
                 ctx.clearRect(0, 0, width, height);
                 canvas.style.setProperty('--etch-opacity', String(Math.max(0, Math.min(1, alpha))));
 
@@ -1401,9 +1533,10 @@
                         ctx.stroke();
                     }
                 }
+                drawParticles(light);
             }
 
-            function shouldRun() { return inView && !document.hidden && !userPaused && !reducedMotion.matches && !compactViewport.matches; }
+            function shouldRun() { return inView && !document.hidden && !userPaused && !reducedMotion.matches; }
             function frame(now) {
                 rafId = 0;
                 if (!running) return;
@@ -1411,12 +1544,12 @@
                 const delta = (now - previousFrame) / 1000;
                 previousFrame = now;
                 elapsed += delta;
-                draw();
+                draw(delta);
                 if (shouldRun()) rafId = requestAnimationFrame(frame);
                 else { running = false; previousFrame = 0; }
             }
             function updateRunning() {
-                if (reducedMotion.matches || compactViewport.matches) {
+                if (reducedMotion.matches) {
                     running = false; previousFrame = 0;
                     if (rafId) cancelAnimationFrame(rafId);
                     rafId = 0;
@@ -1453,6 +1586,7 @@
                 processMode = modeSelect.value;
                 if (processMode === 'conformal') modeCaption.textContent = 'conformal deposition';
                 else modeCaption.textContent = processMode === 'isotropic' ? 'isotropic etch' : 'anisotropic etch';
+                resetParticles();
                 draw();
             });
             const intersection = new IntersectionObserver((entries) => {
@@ -1462,7 +1596,6 @@
             intersection.observe(stage);
             document.addEventListener('visibilitychange', updateRunning);
             reducedMotion.addEventListener('change', updateRunning);
-            compactViewport.addEventListener('change', updateRunning);
             const themeObserver = new MutationObserver(() => {
                 theme = document.documentElement.getAttribute('data-theme') || 'dark';
                 draw();
@@ -1470,6 +1603,7 @@
             themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
             if ('ResizeObserver' in window) new ResizeObserver(resize).observe(stage);
             else window.addEventListener('resize', resize, { passive: true });
+            resetParticles();
             resize();
             figure.classList.add('has-canvas');
             updateRunning();
